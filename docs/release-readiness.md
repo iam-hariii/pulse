@@ -9,6 +9,7 @@ production readiness.
 | Area | Evidence |
 | --- | --- |
 | Sample review | [Recorded walkthrough](media/pulse-demo.webm) and [case study](case-study.md) |
+| Live Gemini smoke test | One December 20 sample accepted with no fallback. [Evaluation details](operations.md#limited-gemini-evaluation) |
 | Local throughput and consistency | [Before and after measurements](../benchmarks/README.md) and concurrent SQLite transaction tests |
 | Google Cloud messaging | One temporary source and dead-letter test passed with replay and resource cleanup. [Test implementation](../scripts/check_pubsub.py) |
 | Recovery | The local restore drill compared logical contents across 37,960 events. [Recovery procedure](runbooks/reliability.md) |

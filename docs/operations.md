@@ -209,3 +209,31 @@ API rollback drill, image security report and opt-in private VM release.
 
 See the [benchmark report](../benchmarks/README.md) for reproduction commands,
 raw measurements, concurrent database tests and limits of the workload.
+
+## Limited Gemini evaluation
+
+The optional command below sends one bundled historical incident to Gemini.
+Run only with explicit data-sharing approval, API quota and a securely
+injected PULSE_LLM_GEMINI_API_KEY. The command does not read a .env file.
+Choose a supported model ID and a new output filename. Each invocation
+makes up to the specified number of generation requests and may incur charges.
+
+    python -m scripts.evaluate_gemini --model MODEL_ID --send-samples 1 --output data/generated/gemini-01.json
+
+The runner sorts incidents by estimated gap and processes at most 11,
+pausing 15 seconds between calls. It stops early on rate limits, authentication,
+configuration or service availability failures. A partial result exits
+nonzero and saves the available metrics. The report contains indices and
+usage metadata without credentials, prompts or raw model text.
+
+Compare matches_rules with accepted, and accepted with attempted. A fallback
+has no model selection. Agreement with the rules is descriptive. Independent
+reviewer labels are still needed to estimate selection accuracy.
+
+On 12 December 2026 the one-request smoke test used gemini-3.1-flash-lite
+on PULSE-HIST-20201220. Pulse accepted rank 1 and action 1 in 4.318 seconds
+without fallback. The rule baseline chose the same payment progression
+hypothesis and investigation of payment form errors. Reported usage was
+1,671 input and 41 output tokens. No monetary estimate was calculated.
+This confirms one end-to-end request. It cannot establish model accuracy,
+reliability across incidents or a verified cause.
