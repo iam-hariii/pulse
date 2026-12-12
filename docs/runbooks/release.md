@@ -15,7 +15,7 @@ container in that project blocks rollout. Coordinate worker changes separately.
 The workflow does not provision infrastructure or change Terraform state.
 
 1. Create the GitHub production environment with required reviewers, prevent
-   self-approval and restrict deployment to protected main. Keep releases
+   self-approval and choose protected branches only and protect main. Keep releases
    disabled if these controls are unavailable.
 2. Configure Google workload identity federation for this repository,
    main, the production environment and this workflow only. Give the
@@ -25,7 +25,8 @@ The workflow does not provision infrastructure or change Terraform state.
 3. Configure GitHub environment variables GCP_WIF_PROVIDER, GCP_DEPLOYER,
    GCP_PROJECT, GCP_ZONE, PULSE_HOST and PULSE_IMAGE. Use the untagged
    Terraform image output. Set PULSE_RELEASE_ENABLED to true only after
-   approval controls and a staging rehearsal are in place.
+   approval controls and a staging rehearsal are in place. Check the
+   [security review](../security-review.md) for the fail-closed environment check.
 4. Prepare /opt/pulse on the host with reviewed compose.yaml,
    compose.protected.yaml, compose.release.yaml, compose.monitoring.yaml,
    scripts/rollout.sh and secrets/accounts.json. Set PULSE_ENVIRONMENT

@@ -2,6 +2,10 @@ services:
   api:
     build: .
     image: pulse:local
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777"]
     environment:
       PULSE_LOCAL_DEMO: '1'
     ports: ["127.0.0.1:8765:8765"]
@@ -14,6 +18,10 @@ services:
       retries: 3
   worker:
     image: pulse:local
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777"]
     profiles: ["stream"]
     depends_on:
       api:

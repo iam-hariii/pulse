@@ -1,5 +1,6 @@
 """Single-process review API. Never expose the development server publicly."""
 
+import base64
 import hashlib
 import json
 import os
@@ -29,7 +30,27 @@ class Review(BaseModel):
     after: float | None = Field(default=None, ge=0, strict=True)
 
 
+def page_policy(page):
+    # Permit only the dashboard script and stylesheet embedded by the build.
+    def source(tag):
+        start = b"<" + tag + b">"
+        end = b"</" + tag + b">"
+        if page.count(start) != 1 or page.count(end) != 1:
+            return "'none'"
+        body = page.split(start, 1)[1].split(end, 1)[0]
+        normalized = body.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+        digest = base64.b64encode(hashlib.sha256(normalized).digest()).decode()
+        return f"'sha256-{digest}'"
+
+    return (
+        "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; "
+        "form-action 'none'; connect-src 'self'; "
+        f"script-src {source(b'script')}; style-src {source(b'style')}"
+    )
+
+
 def application(db, contexts, page, *, users=None):
+    policy = page_policy(page)
     cases = {c.incident_id: c for c in contexts}
     version = hashlib.sha256("".join(c.model_dump_json() for c in contexts).encode()).hexdigest()
     db.execute(
@@ -192,6 +213,10 @@ def application(db, contexts, page, *, users=None):
                 ("Content-Type", "text/html; charset=utf-8" if html else "application/json"),
                 *extra,
                 ("X-Content-Type-Options", "nosniff"),
+                (
+                    "Content-Security-Policy",
+                    policy if html else "default-src 'none'; frame-ancestors 'none'",
+                ),
                 ("Referrer-Policy", "no-referrer"),
                 ("Cache-Control", "no-store"),
                 ("X-Frame-Options", "DENY"),

@@ -55,3 +55,10 @@ data/raw/
 
 # Generated dashboard snapshot
 /Pulse.html
+# Local identity and recovery files
+gha-creds-*.json
+accounts.json
+backups/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm

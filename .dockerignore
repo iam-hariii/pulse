@@ -11,3 +11,10 @@
 **/__pycache__/
 **/*.egg-info/
 **/.env*
+**/*.key
+**/*.pem
+**/credentials.json
+**/service-account*.json
+**/secrets/
+**/accounts.json
+**/gha-creds-*.json

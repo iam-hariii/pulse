@@ -16,7 +16,7 @@ production readiness.
 
 ## Remaining gates
 
-- [ ] Review the latest image report and resolve or document acceptance of
+- [ ] Review the [security assessment](security-review.md) and latest image report and resolve or document acceptance of
   remaining risks. The 6f464be run listed 47 high-severity package findings across 11 distinct vulnerability IDs
   without fixes. Check the current artifact before making a release decision.
 - [ ] Review a real Terraform plan, permissions, region, costs and state storage.

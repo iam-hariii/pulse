@@ -22,11 +22,11 @@ from urllib.request import urlopen
 import json
 base="http://127.0.0.1:8765"
 with urlopen(base+"/health",timeout=5) as response:
-    assert json.load(response)["status"]=="ok"
+    if json.load(response).get("status") != "ok": raise RuntimeError("Unhealthy API")
 try:
     urlopen(base+"/api/reviews",timeout=5)
 except HTTPError as error:
-    assert error.code==401
+    if error.code != 401: raise
 else:
     raise RuntimeError("Protected endpoint allowed anonymous access")
 PY

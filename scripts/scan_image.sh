@@ -5,6 +5,7 @@ url=https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0
 curl -fsSL --retry 3 "$url" -o "$dir/trivy.tar.gz"
 echo "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6  $dir/trivy.tar.gz" | sha256sum -c -
 tar -xzf "$dir/trivy.tar.gz" -C "$dir" trivy
+"$dir/trivy" fs --scanners secret --quiet --exit-code 1 --format json --output "$dir/secrets.json" .
 "$dir/trivy" image --image-src docker --scanners vuln --severity HIGH,CRITICAL --format json --output trivy.json pulse:local
 python - <<'PY'
 import json
