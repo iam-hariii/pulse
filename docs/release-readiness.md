@@ -19,9 +19,7 @@ See the [offline review and draft release notes](offline-review.md).
 
 ## Remaining gates
 
-- [ ] Review the [security assessment](security-review.md) and latest image report and resolve or document acceptance of
-  remaining risks. The 6624832 run listed 47 high-severity package findings across 11 distinct vulnerability IDs
-  without fixes. Check the current artifact before making a release decision.
+- [ ] Require a passing [image scan](security-review.md) on the exact release build. Review the package inventory and any new advisories before tagging.
 - [ ] Review [cloud options](cloud-options.md), a real Terraform plan, permissions, region, costs and state storage.
   Obtain approval before provisioning anything billable.
 - [ ] Rehearse the protected release in staging. Check TLS or tunnel access,
@@ -31,8 +29,7 @@ See the [offline review and draft release notes](offline-review.md).
 - [ ] Enable and verify the [protected backup timer](runbooks/reliability.md#optional-off-host-backup-timer) and time an independent restore.
   Compare actual downtime and lost writes against the [proposed objectives](runbooks/reliability.md).
 - [x] Scope release decisions to rules with human approval. Gemini remains experimental.
-- [ ] Review the rights to distribute code, sample data and media before a
-  public release. No open-source license has been selected.
+- [x] Apply [MIT](../LICENSE) to original code and exclude historical data and media from release builds. See [scope](../NOTICE).
 - [ ] Confirm the intended release scope, update package metadata and change
   notes, rerun the checks on that exact commit and obtain release approval
   before creating a tag.

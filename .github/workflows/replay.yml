@@ -30,6 +30,23 @@ jobs:
       - run: docker compose --profile stream config -q
       - run: docker compose -f compose.yaml -f compose.protected.yaml --profile stream config -q
       - run: docker compose build api
+      - name: Verify synthetic image and distribution notices
+        run: |
+          docker run --rm -i --network none pulse:local python - <<'PY'
+          from importlib.metadata import distribution
+          import json
+          from pathlib import Path
+          package = distribution("pulse-revenue-intelligence")
+          assert package.metadata["License-Expression"] == "MIT"
+          for name in ("LICENSE", "NOTICE"):
+              assert Path(name).is_file()
+              assert any(str(p).endswith("/licenses/" + name) for p in package.files)
+          assert not Path("/tmp/sample.zip").exists()
+          assert not Path("fixtures").exists() and not Path("docs/media").exists()
+          rows = Path("data/generated/historical_incident_contexts.jsonl").read_text().splitlines()
+          assert len(rows) == 3 and all(json.loads(r)["source_type"] == "synthetic" for r in rows)
+          assert "SYNTHETIC DEMO" in Path("Pulse.html").read_text()
+          PY
       - run: |
           docker compose up -d --wait --wait-timeout 120 api
           curl --fail http://127.0.0.1:8765/health

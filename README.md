@@ -3,8 +3,7 @@
 **Revenue incident review for ecommerce teams**
 
 Pulse shows where revenue fell below a rolling baseline, ranks possible
-explanations and records what a reviewer decides to investigate. The sample
-includes 11 historical incidents and a separate synthetic payment stream.
+explanations and records what a reviewer decides to investigate. Docker generates three synthetic incidents and a separate simulated payment stream. The recording and Windows research replay use 11 historical cases.
 
 [Watch the 29-second demo](docs/media/pulse-demo.webm) · [Explore the architecture](docs/architecture.md) · [Read the case study](docs/case-study.md) · [Check release readiness](docs/release-readiness.md)
 
@@ -23,11 +22,19 @@ Open [Pulse on localhost](http://127.0.0.1:8765). Stop with
 sign-in and must stay on loopback. For shared review, follow the
 [protected setup](docs/operations.md#protected-single-host-review).
 
-1. Select December 20. Actual revenue was $1,399 against an expected $7,721.14.
-2. Inspect the payment hypothesis and choose what evidence to request.
-3. Record an approval with a reason. No payment system is changed.
-4. Move the recovery slider. It models a separate INR scenario using synthetic
-   failures. The $42,702.94 total is an estimated historical USD gap.
+1. Select February 15. Simulated revenue was $600 against an expected $1,000.
+2. Inspect the checkout hypothesis and record a decision with a reason.
+3. Move the recovery slider to model a separate INR scenario.
+
+Use a fresh Compose project for this version if you have an older volume.
+Run `docker compose -p pulse-synthetic up --build -d --wait api` on a free
+port 8765. Retain the old volume for its matching version and review history.
+
+## License
+
+Original Pulse code is [MIT licensed](LICENSE). Read the [scope and exclusions](NOTICE).
+The historical archive and media are excluded. Use the synthetic container
+for demonstrations. See the [distribution review](docs/offline-review.md).
 
 ## Develop on Windows
 

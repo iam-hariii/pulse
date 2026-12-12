@@ -1,10 +1,19 @@
 # Pulse security review
 
 **Release decision — hold.** This review covers the tracked configuration,
-local application tests and private GitHub repository metadata. No cloud
+local application tests and GitHub repository metadata. No cloud
 deployment or live IAM changes were made.
 
 ## Image findings
+
+The current image uses Alpine Linux with package upgrades, binary Python
+dependencies and a non-root runtime. CI requires both OS and language package
+inventories and fails on any high or critical finding, including findings
+without fixes. Retain trivy.json with the release evidence. A clean report
+describes the scanner's coverage at build time. Distribution advisory feeds
+differ, so review SQLite and other shared components on every rebuild.
+
+### Previous Debian image
 
 The [scan at 7904107](https://github.com/iam-hariii/pulse/actions/runs/48966469215)
 reported 47 high-severity package findings across 11 IDs. The report supplied
@@ -20,8 +29,7 @@ suppressed or accepted as safe.
 | libacl1, perl-base | 2 | Recheck the deferred Perl fix and ACL library status with each release. |
 
 The scan covers the release image. Package presence alone does not establish
-reachability. Review the latest artifact before approval. Fixable critical
-findings block the workflow. Other outstanding risks require an explicit
+reachability. Review the latest artifact before approval. The current workflow blocks all high and critical findings. Other outstanding risks require an explicit
 release decision. A filesystem secret scan checks the working tree in CI.
 It does not audit historical commits, runtime credentials or cloud secrets.
 
