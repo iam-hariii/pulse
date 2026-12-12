@@ -24,6 +24,18 @@ jobs:
       - run: |
           docker compose up -d --wait --wait-timeout 120 api
           curl --fail http://127.0.0.1:8765/health
+      - name: Verify protected rollout and automatic rollback
+        run: |
+          docker compose down
+          bash scripts/check_rollout.sh
+      - name: Scan release image
+        run: bash scripts/scan_image.sh
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('trivy.json') != ''
+        with:
+          name: image-vulnerabilities
+          path: trivy.json
+          retention-days: 7
       - if: always()
         run: docker compose down
 

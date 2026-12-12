@@ -1,0 +1,3 @@
+services:
+  api:
+    image: "${PULSE_RELEASE:?Set a local release image}"
