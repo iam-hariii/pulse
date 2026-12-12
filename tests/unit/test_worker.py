@@ -86,3 +86,62 @@ def test_replay_preflight_and_duplicate_filter():
         pub.publish.assert_not_called()
     assert replay([line, line, b" " + line], publisher=pub, topic="source")["published"] == 1
     pub.publish.assert_called_once_with("source", line)
+
+
+def test_recovery_limits():
+    import sqlite3
+
+    from pulse.worker import recover
+
+    waits = []
+    operation = Mock(side_effect=TimeoutError)
+    with pytest.raises(TimeoutError):
+        recover(operation, sleep=waits.append)
+    assert waits == [1, 2, 4]
+    assert operation.call_count == 4
+    operation = Mock(side_effect=sqlite3.OperationalError("bad schema"))
+    with pytest.raises(sqlite3.OperationalError):
+        recover(operation, sleep=waits.append)
+    operation.assert_called_once()
+
+
+def test_stream_recovers_from_locks_and_lost_acks(tmp_path):
+    import sqlite3
+    from contextlib import closing
+    from itertools import islice
+    from zipfile import ZipFile
+
+    from pulse.worker import recover
+
+    path = tmp_path / "stream.db"
+    with closing(connect(path)) as db, closing(sqlite3.connect(path)) as lock:
+        db.execute("PRAGMA busy_timeout=0")
+        lock.execute("BEGIN IMMEDIATE")
+        waits = []
+
+        def release(delay):
+            waits.append(delay)
+            lock.rollback()
+
+        subscriber = Mock()
+        total = 0
+        with (
+            ZipFile("fixtures/sample.zip") as archive,
+            archive.open("data/generated/incident.jsonl") as source,
+        ):
+            while lines := list(islice(source, 100)):
+                batch = [
+                    SimpleNamespace(ack_id=str(total + i), message=SimpleNamespace(data=line))
+                    for i, line in enumerate(lines)
+                ]
+                lose_ack = total % 2000 == 0
+                subscriber.acknowledge.side_effect = [TimeoutError(), None] if lose_ack else None
+                result = recover(
+                    lambda batch=batch: consume(db, subscriber, "test", batch), sleep=release
+                )
+                assert result["duplicates" if lose_ack else "inserted"] == len(lines)
+                total += len(lines)
+        assert total == 18980
+        assert waits == [1, 2] + [1] * 9
+        assert db.execute("select count(*) from events").fetchone() == (total,)
+        assert db.execute("select count(*) from rejects").fetchone() == (0,)

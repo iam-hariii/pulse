@@ -122,3 +122,14 @@ PROJECT runs a billable synthetic check. It creates two temporary topics and
 two subscriptions, tests duplicate handling, forwards malformed bytes and
 replays a valid replacement. It deletes its resources on exit and verifies
 absence on success. If interrupted, inspect the printed pulse-check prefix.
+
+## Worker retry policy
+
+The worker retries temporary connection failures, timeouts, service unavailability,
+throttling and SQLite lock contention after 1, 2 and 4 seconds. A pull deadline
+starts a new poll. Other database errors propagate immediately. After retries
+are exhausted, Compose can restart the worker. Repeated publication can produce
+duplicate dead letters. Use the fingerprint and subscription to reconcile them.
+
+Run python -m pytest tests/unit/test_worker.py -q to exercise a local database
+lock and ten simulated lost acknowledgements across the 18,980-event fixture.

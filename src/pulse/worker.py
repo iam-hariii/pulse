@@ -2,6 +2,8 @@
 
 import json
 import os
+import sqlite3
+import time
 from contextlib import ExitStack, closing
 
 from pulse.stream import connect, ingest
@@ -45,8 +47,30 @@ def consume(db, subscriber, subscription, messages, *, publisher=None, topic=Non
     return counts
 
 
+def recover(operation, *, transient=(), sleep=time.sleep):
+    """Retry a transient failure three times, then defer to process supervision."""
+    for attempt in range(4):
+        try:
+            return operation()
+        except (TimeoutError, ConnectionError, sqlite3.OperationalError, *transient) as error:
+            if isinstance(error, sqlite3.OperationalError) and getattr(
+                error, "sqlite_errorcode", 0
+            ) & 255 not in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
+                raise
+            if attempt == 3:
+                raise
+            delay = 2**attempt
+            print(
+                json.dumps(
+                    {"severity": "WARNING", "retry_seconds": delay, "failure": type(error).__name__}
+                ),
+                flush=True,
+            )
+            sleep(delay)
+
+
 def main():
-    from google.api_core.exceptions import DeadlineExceeded
+    from google.api_core.exceptions import DeadlineExceeded, ServiceUnavailable, TooManyRequests
     from google.cloud import pubsub_v1
 
     subscription = os.environ["PULSE_SUBSCRIPTION"]
@@ -59,16 +83,25 @@ def main():
         publisher = pubsub_v1.PublisherClient() if topic else None
         if publisher is not None:
             stack.callback(publisher.stop)
-        while True:
+        transient = (ServiceUnavailable, TooManyRequests, DeadlineExceeded)
+
+        def pull():
             try:
-                result = sub.pull(
-                    request={"subscription": subscription, "max_messages": 100}, timeout=30
-                )
+                return sub.pull(
+                    request={"subscription": subscription, "max_messages": 100},
+                    timeout=30,
+                    retry=None,
+                ).received_messages
             except DeadlineExceeded:
-                continue
-            consume(
-                db, sub, subscription, result.received_messages, publisher=publisher, topic=topic
-            )
+                return []
+
+        def process(batch):
+            return consume(db, sub, subscription, batch, publisher=publisher, topic=topic)
+
+        while True:
+            messages = recover(pull, transient=transient)
+            if messages:
+                recover(lambda batch=messages: process(batch), transient=transient)
 
 
 if __name__ == "__main__":
