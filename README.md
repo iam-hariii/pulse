@@ -65,5 +65,4 @@ server with Ctrl+C before starting Docker on the same port.
 - [Portfolio and interview guide](docs/portfolio.md)
 
 **Release status** — Pre-release. The application and recovery drills have
-run locally and in CI. Temporary Pub/Sub checks passed. The private cloud
-deployment, live model evaluation and end-to-end alert delivery remain open.
+run locally and in CI. Temporary Pub/Sub checks passed. The [Gemini evaluation](docs/gemini-evaluation.md) covered all 11 samples. See the [cloud options](docs/cloud-options.md) and [remaining release gates](docs/release-readiness.md) before staging.

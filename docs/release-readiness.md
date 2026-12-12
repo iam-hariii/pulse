@@ -9,7 +9,7 @@ production readiness.
 | Area | Evidence |
 | --- | --- |
 | Sample review | [Recorded walkthrough](media/pulse-demo.webm) and [case study](case-study.md) |
-| Live Gemini smoke test | One December 20 sample accepted with no fallback. [Evaluation details](operations.md#limited-gemini-evaluation) |
+| Live Gemini evaluation | 10 of 11 responses accepted, one timeout with rules fallback. [Results and limitations](gemini-evaluation.md) |
 | Local throughput and consistency | [Before and after measurements](../benchmarks/README.md) and concurrent SQLite transaction tests |
 | Google Cloud messaging | One temporary source and dead-letter test passed with replay and resource cleanup. [Test implementation](../scripts/check_pubsub.py) |
 | Recovery | The local restore drill compared logical contents across 37,960 events. [Recovery procedure](runbooks/reliability.md) |
@@ -20,7 +20,7 @@ production readiness.
 - [ ] Review the [security assessment](security-review.md) and latest image report and resolve or document acceptance of
   remaining risks. The 6f464be run listed 47 high-severity package findings across 11 distinct vulnerability IDs
   without fixes. Check the current artifact before making a release decision.
-- [ ] Review a real Terraform plan, permissions, region, costs and state storage.
+- [ ] Review [cloud options](cloud-options.md), a real Terraform plan, permissions, region, costs and state storage.
   Obtain approval before provisioning anything billable.
 - [ ] Rehearse the protected release in staging. Check TLS or tunnel access,
   authorization, account revocation and rollback with a real deployment identity.

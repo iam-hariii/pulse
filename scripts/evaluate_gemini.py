@@ -14,12 +14,14 @@ from pulse.agents.providers.gemini import GeminiLLMProvider
 from scripts.evaluate_ai import sample, usage_summary
 
 
-async def evaluate(provider, limit, *, delay=0):
+async def evaluate(provider, limit, *, delay=0, skip=0):
     if not 1 <= limit <= 11:
         raise ValueError("Select between one and eleven incidents")
     cases = sorted(sample(), key=lambda c: c.financial.revenue_gap_usd, reverse=True)
+    if skip < 0 or skip + limit > len(cases):
+        raise ValueError("Requested range exceeds the bundled cases")
     records = []
-    for case in cases[:limit]:
+    for case in cases[skip : skip + limit]:
         if records and delay:
             await asyncio.sleep(delay)
         reference = baseline(case)
@@ -54,6 +56,7 @@ async def evaluate(provider, limit, *, delay=0):
             break
     return {
         "model": provider.model,
+        "skipped": skip,
         "requested_limit": limit,
         "attempted": len(records),
         "accepted": sum(r["accepted"] for r in records),
@@ -68,13 +71,16 @@ def main():
     parser.add_argument("--model", required=True)
     parser.add_argument("--send-samples", type=int, choices=range(1, 12), required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument(
+        "--skip", type=int, default=0, help="Skip this many cases in descending gap order"
+    )
     args = parser.parse_args()
     if args.output.exists():
         parser.error("Choose a new report file")
     provider = GeminiLLMProvider(
         args.model, SecretStr(os.environ["PULSE_LLM_GEMINI_API_KEY"]), allow_external_requests=True
     )
-    result = asyncio.run(evaluate(provider, args.send_samples, delay=15))
+    result = asyncio.run(evaluate(provider, args.send_samples, delay=15, skip=args.skip))
     with args.output.open("x", encoding="utf8") as file:
         json.dump(result, file, indent=2)
     print(json.dumps(result))

@@ -27,13 +27,7 @@ It does not audit historical commits, runtime credentials or cloud secrets.
 
 ## Deployment controls
 
-Before publication the private repository reported main as unprotected and no GitHub environments
-at review time. The detailed branch rules endpoint returned 403. The default
-workflow token permission was read. Keep PULSE_RELEASE_ENABLED disabled until an independent reviewer is assigned.
-
-Before rollout configure protected main, require independent review of workflow
-changes and create the production environment with protected branches only,
-required reviewers and prevention of self-review. The deployment job verifies
+The public repository protects main with required CI checks. Production allows protected branches only and disallows administrator bypass. Keep PULSE_RELEASE_ENABLED disabled until an independent required reviewer and prevention of self-review are verified and the release is approved. Require independent review of workflow changes before rollout. The deployment job verifies
 those environment fields and the protected main ref before Google authentication.
 If reading protection settings fails the job stops. Rehearse this with the
 actual workflow identity in staging. A repository-side check cannot prevent

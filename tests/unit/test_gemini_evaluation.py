@@ -27,3 +27,16 @@ def test_stop_at_quota():
     assert len(provider.requests) == report["attempted"] == 1
     assert report["accepted"] == 0
     assert report["usage"]["missing_usage"] == 1
+
+
+def test_skip_previously_evaluated_case():
+    provider = MockLLMProvider(behavior=MockBehavior.TIMEOUT)
+    with pytest.raises(ValueError):
+        asyncio.run(evaluate(provider, 11, skip=1))
+    with pytest.raises(ValueError):
+        asyncio.run(evaluate(provider, 1, skip=-1))
+    assert len(provider.requests) == 0
+    result = asyncio.run(evaluate(provider, 10, skip=1))
+    assert result["attempted"] == 10
+    ids = {case["incident_id"] for case in result["cases"]}
+    assert len(ids) == 10 and "PULSE-HIST-20201220" not in ids

@@ -230,6 +230,8 @@ Compare matches_rules with accepted, and accepted with attempted. A fallback
 has no model selection. Agreement with the rules is descriptive. Independent
 reviewer labels are still needed to estimate selection accuracy.
 
+Use --skip N to omit the first N incidents in descending revenue gap order. Check the sample and ordering are unchanged before resuming. The limit counts only new attempts. See the [combined results](gemini-evaluation.md).
+
 On 12 December 2026 the one-request smoke test used gemini-3.1-flash-lite
 on PULSE-HIST-20201220. Pulse accepted rank 1 and action 1 in 4.318 seconds
 without fallback. The rule baseline chose the same payment progression
