@@ -120,3 +120,29 @@ can leave a completed upload without a local receipt. Do not overwrite
 previous snapshots. A local test exercises manifest ordering, failed uploads
 and restoration with a simulated object store. It cannot verify remote IAM,
 host permissions, network access or recovery time after a real outage.
+
+## Independent backup freshness
+
+On a separate monitoring host, schedule the following command every five
+minutes with a read-only identity able to list the dedicated bucket and
+read its manifests. Keep this identity separate from the upload service.
+The check lists the snapshots prefix and reads one manifest per poll.
+Account for storage operations and verify the monitoring host clock.
+
+```sh
+python -m scripts.backup_freshness "$PULSE_BACKUP_BUCKET"
+```
+
+Route exit 1 to the backup operator at 45 minutes. Exit 2 means the latest
+complete pair is at least an hour old or no pair was listed. Page on exit 2,
+exit 3 (unknown), other execution errors, or ten minutes without a check.
+Inspect the timer, journal and storage access before retrying. Avoid deleting
+or overwriting any existing object. In staging, test notification delivery
+with a dedicated empty prefix or bucket, then confirm the next successful
+backup clears the alert. Listing failures can produce unknown even when the
+bucket is empty.
+
+Age uses snapshot start time. This check does not fetch database contents,
+authenticate a receipt or prove recoverability. Continue independent restores
+using the trusted publisher receipt and scripts.verify_backup. Monitor
+receipt forwarding separately.
