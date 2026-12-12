@@ -29,7 +29,7 @@ use 1 minus errors divided by requests and 1 minus slow divided by
    Ops Agent. Merge infrastructure/ops-agent.yaml into the installed agent
    configuration and restart the agent. Keep the access and review audit
    logs separate from this pipeline.
-3. Use the protected Compose setup in the root README and include
+3. Use the [protected Compose setup](../operations.md#protected-single-host-review) and include
    -f compose.monitoring.yaml last. Run the API health check and an
    authenticated request. Check api.jsonl and the parsed jsonPayload fields
    service, environment, event, status and duration_ms in Cloud Logging.
@@ -48,7 +48,7 @@ tokens, review notes or raw payment messages into incident reports.
 | Trigger | Action |
 | --- | --- |
 | 5 server errors or 10 slow successes within five minutes per VM | Check API health, SQLite contention and disk latency. Pause ingestion if necessary and roll back a correlated image change. |
-| 3 acknowledged batches with rejects in five minutes | Inspect rejection reasons and the producer schema. Preserve dead letters and follow the replay procedure in the root README. |
+| 3 acknowledged batches with rejects in five minutes | Inspect rejection reasons and the producer schema. Preserve dead letters and follow the [replay procedure](../operations.md#dead-letter-delivery-and-recovery). |
 | 1 exhausted retry in five minutes | Check worker restarts, disk, Pub/Sub permissions and connectivity. Publication can repeat after lost acknowledgements. |
 | Oldest source message over 300 seconds for five minutes | Check subscriber throughput and quota. Restore the consumer before retention expires. Verify backlog drains and duplicates remain bounded. |
 

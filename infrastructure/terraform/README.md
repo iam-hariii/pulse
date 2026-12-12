@@ -61,7 +61,7 @@ using a unique Git revision tag and a separate release identity. Configure
 the VM Docker credential helper for the regional registry. Copy compose.yaml and compose.protected.yaml
 to the VM. Override both service images with the same immutable digest and
 set both keys from terraform output -json worker_environment in the host
-environment. Create secrets/accounts.json using the protected review instructions in the root README.
+environment. Create secrets/accounts.json using the [protected review instructions](../../docs/operations.md#protected-single-host-review).
 Use docker compose -f compose.yaml -f compose.protected.yaml --profile stream up --no-build -d --wait.
 Keep port 8765 on loopback and use a private tunnel. The two containers share
 the VM identity and SQLite volume. Limit this configuration to trusted
