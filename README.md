@@ -200,3 +200,8 @@ trusted team with access to the same data across tenants.
 
 See the [reliability runbook](docs/runbooks/reliability.md) for application
 metrics, opt-in alerting, the SQLite restore drill and incident response.
+
+## Release verification
+
+The [release runbook](docs/runbooks/release.md) covers the protected
+API rollback drill, image security report and opt-in private VM release.

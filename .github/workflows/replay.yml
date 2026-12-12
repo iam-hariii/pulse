@@ -1,5 +1,13 @@
 name: Pulse replay
-on: [push, pull_request]
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'Type deploy-protected-api to request release approval'
+        required: true
+        type: string
 permissions:
   contents: read
 jobs:
@@ -36,6 +44,20 @@ jobs:
           name: image-vulnerabilities
           path: trivy.json
           retention-days: 7
+      - name: Save tested image for manual release
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.confirmation == 'deploy-protected-api'
+        run: |
+          cd "$RUNNER_TEMP"
+          docker save pulse:local -o image.tar
+          sha256sum image.tar > image.sha256
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.confirmation == 'deploy-protected-api'
+        with:
+          name: release-image
+          path: |
+            ${{ runner.temp }}/image.tar
+            ${{ runner.temp }}/image.sha256
+          retention-days: 1
       - if: always()
         run: docker compose down
 
@@ -53,3 +75,61 @@ jobs:
       - run: terraform fmt -check
       - run: terraform validate
       - run: terraform test
+
+  deploy:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.confirmation == 'deploy-protected-api'
+    needs: [verify, infrastructure]
+    environment: production
+    runs-on: ubuntu-latest
+    concurrency:
+      group: pulse-production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      RELEASE_ENABLED: ${{ vars.PULSE_RELEASE_ENABLED }}
+      PROJECT: ${{ vars.GCP_PROJECT }}
+      ZONE: ${{ vars.GCP_ZONE }}
+      HOST: ${{ vars.PULSE_HOST }}
+      IMAGE: ${{ vars.PULSE_IMAGE }}
+    steps:
+      - name: Check production configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_ENABLED" == true ]]
+          [[ "$PROJECT" =~ ^[a-z][a-z0-9-]+$ ]]
+          [[ "$ZONE" =~ ^[a-z]+-[a-z]+[0-9]+-[a-z]$ ]]
+          [[ "$HOST" =~ ^[a-z][a-z0-9-]+$ ]]
+          [[ "$IMAGE" =~ ^[a-z0-9-]+-docker\.pkg\.dev/([a-z0-9-]+)/[a-z0-9-]+/pulse$ ]]
+          [[ "${BASH_REMATCH[1]}" == "$PROJECT" ]]
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-image
+          path: ${{ runner.temp }}/release
+      - name: Verify and load scanned image
+        run: |
+          cd "$RUNNER_TEMP/release"
+          sha256sum -c image.sha256
+          docker load -i image.tar
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOYER }}
+      - uses: google-github-actions/setup-gcloud@v3
+      - name: Publish and activate by digest
+        run: |
+          set -euo pipefail
+          tag="$IMAGE:$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          gcloud auth configure-docker "${IMAGE%%/*}" --quiet
+          docker tag pulse:local "$tag"
+          docker push "$tag"
+          digest=$(gcloud artifacts docker images describe "$tag" --format='value(image_summary.digest)')
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          ref="$IMAGE@$digest"
+          gcloud compute ssh "$HOST" --project="$PROJECT" --zone="$ZONE" --tunnel-through-iap --quiet \
+            --command="cd /opt/pulse && docker pull '$ref' && COMPOSE_PROJECT_NAME=pulse PULSE_MONITORING=1 bash scripts/rollout.sh '$ref'"
