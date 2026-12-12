@@ -2,16 +2,37 @@
 
 import json
 import os
-from contextlib import closing
+from contextlib import ExitStack, closing
 
 from pulse.stream import connect, ingest
 
 
-def consume(db, subscriber, subscription, messages):
+def consume(db, subscriber, subscription, messages, *, publisher=None, topic=None):
     if not messages:
         return
-    lines = [m.message.data.decode("utf8", errors="replace") for m in messages]
-    counts = ingest(db, "incident", lines)
+    if bool(topic) != (publisher is not None):
+        raise ValueError("Configure both dead-letter topic and publisher")
+    lines = [m.message.data for m in messages]
+    rejected = []
+
+    def collect(index, fingerprint, reason):
+        rejected.append((index, fingerprint, reason))
+
+    counts = ingest(db, "incident", lines, on_reject=collect)
+    if topic:
+        # Never acknowledge a failed publish. Redelivery may repeat a dead letter.
+        pending = [
+            publisher.publish(
+                topic,
+                lines[index],
+                fingerprint=digest,
+                reason=reason,
+                source_subscription=subscription,
+            )
+            for index, digest, reason in rejected
+        ]
+        for future in pending:
+            future.result(timeout=30)
     print(
         json.dumps({"severity": "WARNING" if counts["rejected"] else "INFO", **counts}), flush=True
     )
@@ -30,9 +51,14 @@ def main():
 
     subscription = os.environ["PULSE_SUBSCRIPTION"]
     with (
+        ExitStack() as stack,
         closing(connect("data/generated/payments.sqlite")) as db,
         pubsub_v1.SubscriberClient() as sub,
     ):
+        topic = os.environ.get("PULSE_DEAD_LETTER_TOPIC")
+        publisher = pubsub_v1.PublisherClient() if topic else None
+        if publisher is not None:
+            stack.callback(publisher.stop)
         while True:
             try:
                 result = sub.pull(
@@ -40,7 +66,9 @@ def main():
                 )
             except DeadlineExceeded:
                 continue
-            consume(db, sub, subscription, result.received_messages)
+            consume(
+                db, sub, subscription, result.received_messages, publisher=publisher, topic=topic
+            )
 
 
 if __name__ == "__main__":

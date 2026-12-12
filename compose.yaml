@@ -19,6 +19,7 @@ services:
     command: ["python", "-m", "pulse.worker"]
     environment:
       PULSE_SUBSCRIPTION: ${PULSE_SUBSCRIPTION:-}
+      PULSE_DEAD_LETTER_TOPIC: ${PULSE_DEAD_LETTER_TOPIC:-}
     volumes: ["state:/app/data/generated"]
     restart: unless-stopped
 volumes:

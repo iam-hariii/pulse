@@ -20,12 +20,16 @@ def connect(path):
     return db
 
 
-def ingest(db, stream, lines):
+def ingest(db, stream, lines, *, on_reject=None):
     counts = {"inserted": 0, "duplicates": 0, "rejected": 0}
     with db:
-        for line in lines:
-            fingerprint = hashlib.sha256(line.encode()).hexdigest()
+        for index, line in enumerate(lines):
+            fingerprint = hashlib.sha256(
+                line if isinstance(line, bytes) else line.encode()
+            ).hexdigest()
             try:
+                if isinstance(line, bytes):
+                    line = line.decode("utf8")
                 event = BusinessEvent.model_validate_json(line)
                 if (
                     not {"event_id", "timestamp", "schema_version", "currency", "amount_minor"}
@@ -63,6 +67,8 @@ def ingest(db, stream, lines):
                     continue
                 reason = "identity_conflict"
             counts["rejected"] += 1
+            if on_reject is not None:
+                on_reject(index, fingerprint, reason)
             db.execute("INSERT OR IGNORE INTO rejects VALUES(?,?,?)", (stream, fingerprint, reason))
     return counts
 

@@ -78,7 +78,7 @@ Set PULSE_SUBSCRIPTION to projects/PROJECT/subscriptions/SUBSCRIPTION and run
 docker compose --profile stream up -d worker. Publish one UTF-8 BusinessEvent
 JSON object per message. Use synthetic events for this demo. The worker
 commits each batch before acknowledgement. Delivery retries are deduplicated.
-Invalid inputs leave fingerprints only. Retain source messages for correction.
+SQLite retains rejection fingerprints and reasons. Retain source messages for correction.
 
 Check docker compose ps and docker compose logs worker for restarts and
 rejected batches. In Cloud Monitoring track subscription oldest unacked
@@ -89,6 +89,36 @@ a disk snapshot. Keep the state volume across upgrades. Do not use down -v.
 The sample and dashboard are versioned together. Use a new volume for an
 incompatible sample after backing up the previous one.
 
-Remote CI, live providers, container startup and managed delivery still
+Remote CI and live AI providers still
 require independent verification. Rule output is the default. No automated
 remediation or production multi-user access is enabled.
+
+## Dead-letter delivery and recovery
+
+Install the optional worker dependency with python -m pip install ".[stream]".
+Without PULSE_DEAD_LETTER_TOPIC, rejects are acknowledged after local recording.
+For forwarding, configure a separate projects/PROJECT/topics/TOPIC with a
+dedicated pull subscription before enabling the worker. Grant the worker
+publisher access there. Restrict read access because the topic receives raw
+rejected bytes. Never connect the dead-letter topic to the source worker.
+
+The worker commits SQLite first, publishes rejects with reason, SHA-256
+fingerprint and source subscription, then acknowledges the batch. A publish
+or acknowledgement failure leaves the batch eligible for redelivery. Compose
+restarts the worker after a fatal error. Deduplicate repeated dead letters by
+source and fingerprint. Monitor the oldest unacknowledged message on both
+subscriptions. If forwarding fails, restore topic access before resuming.
+
+Review and correct rejected payloads in a small UTF-8 JSONL file. Preserve
+event identity. Resolve conflicting IDs against the source of truth before
+replay. Run python -m pulse.replay corrected.jsonl to check the entire file
+in memory. Add --publish-to projects/PROJECT/topics/SOURCE to send validated
+events. The preflight checks within-file conflicts only. Confirm ingestion
+before acknowledging dead letters. Partial publishes can be retried safely
+with unchanged events. A replay cannot overwrite an existing event.
+
+With application default credentials, python -m scripts.check_pubsub --project
+PROJECT runs a billable synthetic check. It creates two temporary topics and
+two subscriptions, tests duplicate handling, forwards malformed bytes and
+replays a valid replacement. It deletes its resources on exit and verifies
+absence on success. If interrupted, inspect the printed pulse-check prefix.

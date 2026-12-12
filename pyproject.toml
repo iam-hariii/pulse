@@ -20,6 +20,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+stream = ['google-cloud-pubsub>=2.21,<3']
 
 dev = [
     "pytest>=8,<10",
