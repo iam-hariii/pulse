@@ -27,9 +27,9 @@ It does not audit historical commits, runtime credentials or cloud secrets.
 
 ## Deployment controls
 
-The private repository reported main as unprotected and no GitHub environments
+Before publication the private repository reported main as unprotected and no GitHub environments
 at review time. The detailed branch rules endpoint returned 403. The default
-workflow token permission was read. Keep PULSE_RELEASE_ENABLED unset.
+workflow token permission was read. Keep PULSE_RELEASE_ENABLED disabled until an independent reviewer is assigned.
 
 Before rollout configure protected main, require independent review of workflow
 changes and create the production environment with protected branches only,
