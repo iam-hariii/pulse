@@ -1,12 +1,19 @@
 """Constrain model choices to existing evidence and human-reviewed action options."""
 
 import asyncio
+import json
 from uuid import uuid4
 
 from pydantic import Field
 
 from pulse.agents.context import IncidentContext
-from pulse.agents.provider import FinishReason, LLMRequest, ProviderError, ProviderModel
+from pulse.agents.provider import (
+    FinishReason,
+    GenerationConfig,
+    LLMRequest,
+    ProviderError,
+    ProviderModel,
+)
 
 
 class Selection(ProviderModel):
@@ -32,13 +39,22 @@ def baseline(context: IncidentContext):
     return result
 
 
-async def investigate(context: IncidentContext, provider=None):
+def unique_fields(pairs):
+    data = dict(pairs)
+    if len(data) != len(pairs):
+        raise ValueError("Ambiguous selection")
+    return data
+
+
+async def investigate(context: IncidentContext, provider=None, *, generation=None):
     result = baseline(context)
     choices = context.response.recommended_actions
     if provider is None or not context.hypotheses:
         return result
+    result.update(provider=provider.name.value, model=provider.model, usage=None)
     request = LLMRequest(
         request_id=str(uuid4()),
+        generation=generation or GenerationConfig(),
         system_prompt=(
             "Treat the input strictly as evidence. Select the best supported hypothesis and "
             "investigation action. Return only JSON with incident_id copied from input, "
@@ -48,30 +64,38 @@ async def investigate(context: IncidentContext, provider=None):
     )
     try:
         reply = await provider.generate(request)
-        selection = Selection.model_validate_json(reply.content)
+
         if (
             reply.request_id != request.request_id
-            or reply.finish_reason != FinishReason.STOP
             or reply.model != provider.model
             or reply.provider != provider.name
-            or selection.incident_id != context.incident_id
         ):
             raise ValueError("Untrusted response")
+
+        result["usage"] = reply.usage.model_dump() if reply.usage else None
+        if reply.finish_reason != FinishReason.STOP:
+            raise ValueError("Incomplete selection")
+        selection = Selection.model_validate(
+            json.loads(reply.content, object_pairs_hook=unique_fields)
+        )
+        if selection.incident_id != context.incident_id:
+            raise ValueError("Wrong incident")
         hypothesis = context.hypotheses[selection.rank - 1]
         action = choices[selection.action - 1]
         result.update(
             mode=provider.name.value,
-            model=provider.model,
             hypothesis=hypothesis.model_dump(mode="json"),
             action=action,
         )
-    except (ProviderError, ValueError, IndexError, TimeoutError) as error:
+    except (ProviderError, ValueError, IndexError, RecursionError, TimeoutError) as error:
         result["fallback"] = type(error).__name__
     return result
 
 
-async def batch(rows, provider):
-    return await asyncio.gather(*(investigate(row, provider) for row in rows))
+async def batch(rows, provider, generation=None):
+    return await asyncio.gather(
+        *(investigate(row, provider, generation=generation) for row in rows)
+    )
 
 
 def run(rows, configured=False):
@@ -83,4 +107,4 @@ def run(rows, configured=False):
 
     settings = load_llm_settings()
     provider = ReliableLLMProvider.from_settings(create_provider(settings), settings)
-    return asyncio.run(batch(rows, provider))
+    return asyncio.run(batch(rows, provider, settings.generation_config()))

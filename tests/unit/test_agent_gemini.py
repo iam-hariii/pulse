@@ -427,3 +427,23 @@ def test_factory_integration(
     assert response.finish_reason == FinishReason.STOP
 
     assert_cleanup(mocked_client)
+
+
+@pytest.mark.parametrize("valid", [True, False])
+def test_incident_selection_and_usage(provider, mocked_client, sdk_response, valid):
+    from pulse.agents.investigation import investigate
+    from scripts.evaluate_ai import sample
+
+    row = sample()[0]
+    sdk_response.candidates[0].content.parts[0].text = json.dumps(
+        {"incident_id": row.incident_id, "rank": 1, "action": 2 if valid else 999}
+    )
+    generation = GenerationConfig(max_output_tokens=123, temperature=0.25)
+    result = asyncio.run(investigate(row, provider, generation=generation))
+    assert mocked_client.generate.await_args.kwargs["config"].max_output_tokens == 123
+    assert mocked_client.generate.await_args.kwargs["config"].temperature == 0.25
+    assert result["mode"] == ("gemini" if valid else "rules")
+    assert result["approval_required"] is True
+    assert result["usage"] == {"input_tokens": 100, "output_tokens": 50, "total_tokens": 150}
+    assert result["action"] == row.response.recommended_actions[1 if valid else 0]
+    assert_cleanup(mocked_client)

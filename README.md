@@ -133,3 +133,20 @@ duplicate dead letters. Use the fingerprint and subscription to reconcile them.
 
 Run python -m pytest tests/unit/test_worker.py -q to exercise a local database
 lock and ten simulated lost acknowledgements across the 18,980-event fixture.
+
+## Offline AI evaluation
+
+Run python -m scripts.evaluate_ai from the checkout. The command reads the
+bundled incident fixture, runs 12 scripted scenarios for each of 11 incidents
+and writes data/generated/ai_evaluation.json. It exits unsuccessfully on
+a mismatch. The checks cover selection bounds, JSON validation, evidence
+preservation, human approval and fallback behavior. Mock usage is simulated.
+These checks cannot measure whether a live model chose the best business action.
+
+To review an existing build without sending requests, run
+python -m scripts.evaluate_ai --saved-analysis data/generated/analysis.json
+and optionally append --usd-per-million INPUT OUTPUT with your two decimal
+USD rates. Estimates cover only reported tokens for the selected model,
+including responses rejected after identity validation. Failed calls and
+retries can lack usage. Missing usage is counted separately. Cached pricing,
+tiering and other charges are outside the estimate. No rates are assumed.
