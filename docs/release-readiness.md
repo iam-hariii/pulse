@@ -4,6 +4,8 @@
 successful local build or a passing CI workflow alone cannot establish
 production readiness.
 
+See the [offline review and draft release notes](offline-review.md).
+
 ## Verified evidence
 
 | Area | Evidence |
@@ -18,7 +20,7 @@ production readiness.
 ## Remaining gates
 
 - [ ] Review the [security assessment](security-review.md) and latest image report and resolve or document acceptance of
-  remaining risks. The 6f464be run listed 47 high-severity package findings across 11 distinct vulnerability IDs
+  remaining risks. The 6624832 run listed 47 high-severity package findings across 11 distinct vulnerability IDs
   without fixes. Check the current artifact before making a release decision.
 - [ ] Review [cloud options](cloud-options.md), a real Terraform plan, permissions, region, costs and state storage.
   Obtain approval before provisioning anything billable.
@@ -28,8 +30,7 @@ production readiness.
   redelivery, latency and cost. Confirm monitoring and alert delivery.
 - [ ] Enable and verify the [protected backup timer](runbooks/reliability.md#optional-off-host-backup-timer) and time an independent restore.
   Compare actual downtime and lost writes against the [proposed objectives](runbooks/reliability.md).
-- [ ] Complete a consented live model evaluation with labeled cases or explicitly
-  scope the release to rules-only decisions. Record missing usage and cost.
+- [x] Scope release decisions to rules with human approval. Gemini remains experimental.
 - [ ] Review the rights to distribute code, sample data and media before a
   public release. No open-source license has been selected.
 - [ ] Confirm the intended release scope, update package metadata and change
