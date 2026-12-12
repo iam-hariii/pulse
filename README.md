@@ -205,3 +205,8 @@ metrics, opt-in alerting, the SQLite restore drill and incident response.
 
 The [release runbook](docs/runbooks/release.md) covers the protected
 API rollback drill, image security report and opt-in private VM release.
+
+## Local performance
+
+See the [benchmark report](benchmarks/README.md) for reproduction commands,
+raw measurements, concurrent database tests and limits of the workload.

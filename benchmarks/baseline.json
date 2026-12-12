@@ -1,0 +1,89 @@
+{
+  "platform": "Windows",
+  "python": "3.11.9",
+  "sqlite": "3.45.1",
+  "ingestion": {
+    "inserted": {
+      "events": 100000,
+      "seconds": 13.282,
+      "events_per_second": 7529,
+      "p50_ms": 9.22,
+      "p95_ms": 33.89,
+      "p99_ms": 54.94,
+      "p100_ms": 118.47
+    },
+    "duplicates": {
+      "events": 100000,
+      "seconds": 16.664,
+      "events_per_second": 6001,
+      "p50_ms": 12.41,
+      "p95_ms": 40.9,
+      "p99_ms": 84.74,
+      "p100_ms": 124.36
+    }
+  },
+  "windows": 1229,
+  "cold": {
+    "clients": 1,
+    "requests": 1,
+    "errors": {},
+    "successes": 1,
+    "successes_per_second": 1.53,
+    "within_one_second": 1,
+    "p50_ms": 647.86,
+    "p95_ms": 647.86,
+    "p99_ms": 647.86,
+    "p100_ms": 647.86
+  },
+  "load": [
+    {
+      "clients": 1,
+      "requests": 12,
+      "errors": {},
+      "successes": 12,
+      "successes_per_second": 3.17,
+      "within_one_second": 12,
+      "p50_ms": 310.08,
+      "p95_ms": 490.01,
+      "p99_ms": 490.01,
+      "p100_ms": 490.01
+    },
+    {
+      "clients": 4,
+      "requests": 48,
+      "errors": {},
+      "successes": 48,
+      "successes_per_second": 2.73,
+      "within_one_second": 3,
+      "p50_ms": 1405.04,
+      "p95_ms": 2152.03,
+      "p99_ms": 2315.39,
+      "p100_ms": 2315.39
+    },
+    {
+      "clients": 8,
+      "requests": 96,
+      "errors": {},
+      "successes": 96,
+      "successes_per_second": 3.87,
+      "within_one_second": 3,
+      "p50_ms": 1969.9,
+      "p95_ms": 2622.15,
+      "p99_ms": 2650.29,
+      "p100_ms": 2650.29
+    },
+    {
+      "clients": 16,
+      "requests": 192,
+      "errors": {},
+      "successes": 192,
+      "successes_per_second": 3.95,
+      "within_one_second": 3,
+      "p50_ms": 3885.36,
+      "p95_ms": 4684.56,
+      "p99_ms": 4757.59,
+      "p100_ms": 4805.47
+    }
+  ],
+  "integrity": "ok"
+}

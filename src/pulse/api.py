@@ -75,6 +75,21 @@ def application(db, contexts, page, *, users=None):
             )
             return 201, item
 
+    cached_version = None
+    cached_windows = None
+
+    def window_payload():
+        # SQLite data_version changes on other connections' commits.
+        # total_changes also covers events posted through this connection.
+        nonlocal cached_version, cached_windows
+        revision = (db.total_changes, db.execute("PRAGMA data_version").fetchone()[0])
+        if not db.in_transaction and revision == cached_version:
+            return cached_windows
+        payload = json.dumps(exposure(db)).encode()
+        if not db.in_transaction and len(payload) <= 4 * 1024 * 1024:
+            cached_version, cached_windows = revision, payload
+        return payload
+
     def dispatch(env):
         path = env["PATH_INFO"]
         if env["REQUEST_METHOD"] == "GET":
@@ -90,7 +105,7 @@ def application(db, contexts, page, *, users=None):
                     )
                 ]
             if path == "/api/windows":
-                return 200, exposure(db)
+                return 200, window_payload()
         if env["REQUEST_METHOD"] == "POST" and path in ("/api/reviews", "/api/events"):
             if env.get("CONTENT_TYPE") != "application/json" or env.get("HTTP_X_PULSE") != "local":
                 return 400, {"error": "Expected local JSON request"}
@@ -168,7 +183,7 @@ def application(db, contexts, page, *, users=None):
                 flush=True,
             )
 
-        html = isinstance(data, bytes)
+        html = data is page
         from http import HTTPStatus
 
         start(
@@ -182,7 +197,7 @@ def application(db, contexts, page, *, users=None):
                 ("X-Frame-Options", "DENY"),
             ],
         )
-        return [data if html else json.dumps(data).encode()]
+        return [data if isinstance(data, bytes) else json.dumps(data).encode()]
 
     return instrument(app)
 
