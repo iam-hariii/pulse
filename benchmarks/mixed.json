@@ -1,0 +1,40 @@
+{
+  "seconds": 119.159,
+  "reads": 480,
+  "writes": 120,
+  "read": {
+    "p50_ms": 32.75,
+    "p95_ms": 136.83,
+    "p99_ms": 266.29,
+    "p100_ms": 438.97
+  },
+  "write": {
+    "p50_ms": 16.4,
+    "p95_ms": 122.42,
+    "p99_ms": 223.76,
+    "p100_ms": 309.29
+  },
+  "recovery": {
+    "verified": true,
+    "backup": {
+      "rows": {
+        "events": 10120,
+        "rejects": 0,
+        "reviews": 0,
+        "review_audit": 0
+      },
+      "sha256": "9a12cb900e7d8b92e16730405b4079d7f2ecc7c8ab588d0e52c66636bdc046de",
+      "seconds": 0.265
+    },
+    "restore": {
+      "rows": {
+        "events": 10120,
+        "rejects": 0,
+        "reviews": 0,
+        "review_audit": 0
+      },
+      "sha256": "4cfcd2efd130c2b7af64dc2e671608c841ea631e128e75fc9aa73083a9197a04",
+      "seconds": 0.11
+    }
+  }
+}
