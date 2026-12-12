@@ -1,11 +1,11 @@
 """Pub/Sub pull consumer. Acknowledge only after SQLite commit."""
 
-import json
 import os
 import sqlite3
 import time
 from contextlib import ExitStack, closing
 
+from pulse.operations import emit
 from pulse.stream import connect, ingest
 
 
@@ -35,15 +35,13 @@ def consume(db, subscriber, subscription, messages, *, publisher=None, topic=Non
         ]
         for future in pending:
             future.result(timeout=30)
-    print(
-        json.dumps({"severity": "WARNING" if counts["rejected"] else "INFO", **counts}), flush=True
-    )
     subscriber.acknowledge(
         request={
             "subscription": subscription,
             "ack_ids": [m.ack_id for m in messages],
         }
     )
+    emit("batch", "WARNING" if counts["rejected"] else "INFO", **counts)
     return counts
 
 
@@ -58,14 +56,10 @@ def recover(operation, *, transient=(), sleep=time.sleep):
             ) & 255 not in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
                 raise
             if attempt == 3:
+                emit("exhausted", "ERROR", failure=type(error).__name__)
                 raise
             delay = 2**attempt
-            print(
-                json.dumps(
-                    {"severity": "WARNING", "retry_seconds": delay, "failure": type(error).__name__}
-                ),
-                flush=True,
-            )
+            emit("retry", "WARNING", retry_seconds=delay, failure=type(error).__name__)
             sleep(delay)
 
 

@@ -1,0 +1,13 @@
+services:
+  api:
+    environment:
+      PULSE_ENVIRONMENT: "${PULSE_ENVIRONMENT:?Set PULSE_ENVIRONMENT to the Terraform environment}"
+      PULSE_LOG_FILE: /var/log/pulse/api.jsonl
+    volumes:
+      - /var/log/pulse:/var/log/pulse
+  worker:
+    environment:
+      PULSE_ENVIRONMENT: "${PULSE_ENVIRONMENT:?Set PULSE_ENVIRONMENT to the Terraform environment}"
+      PULSE_LOG_FILE: /var/log/pulse/worker.jsonl
+    volumes:
+      - /var/log/pulse:/var/log/pulse

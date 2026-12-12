@@ -49,3 +49,20 @@ run "opt_in" {
     error_message = "All spend notification levels must be present."
   }
 }
+
+run "monitoring_opt_in" {
+  command = plan
+  variables { notification_channels = ["projects/pulse-local-check/notificationChannels/123"] }
+  assert {
+    condition     = length(google_logging_metric.pulse) == 6 && length(google_monitoring_alert_policy.application) == 4 && length(google_monitoring_alert_policy.backlog) == 1
+    error_message = "Expected application counters and queue alerts."
+  }
+}
+
+run "monitoring_off" {
+  command = plan
+  assert {
+    condition     = length(google_logging_metric.pulse) == 0 && length(google_monitoring_alert_policy.application) == 0 && length(google_project_iam_member.agent) == 0
+    error_message = "No monitoring resources by default."
+  }
+}

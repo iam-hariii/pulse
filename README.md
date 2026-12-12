@@ -195,3 +195,8 @@ Write and denial logs go to stderr. Audit records are local and mutable by
 the host administrator. Back up SQLite with its online backup mechanism or
 stop both services before snapshotting the volume. This setup assumes a
 trusted team with access to the same data across tenants.
+
+## Monitoring and disaster recovery
+
+See the [reliability runbook](docs/runbooks/reliability.md) for application
+metrics, opt-in alerting, the SQLite restore drill and incident response.

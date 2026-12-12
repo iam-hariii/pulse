@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from pulse.access import Limits, accounts, authenticate, permitted
 from pulse.agents.context import IncidentContext
+from pulse.operations import instrument
 from pulse.stream import connect, exposure, ingest
 
 
@@ -183,7 +184,7 @@ def application(db, contexts, page, *, users=None):
         )
         return [data if html else json.dumps(data).encode()]
 
-    return app
+    return instrument(app)
 
 
 def create_app():

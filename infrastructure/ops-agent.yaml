@@ -1,0 +1,15 @@
+logging:
+  receivers:
+    pulse_files:
+      type: files
+      include_paths:
+        - /var/log/pulse/api.jsonl
+        - /var/log/pulse/worker.jsonl
+  processors:
+    pulse_json:
+      type: parse_json
+  service:
+    pipelines:
+      pulse:
+        receivers: [pulse_files]
+        processors: [pulse_json]

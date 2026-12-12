@@ -16,6 +16,8 @@ jobs:
       - run: python -m pytest -q
       - run: node tests/review.cjs
       - run: python -m scripts.check_http
+      - run: python -m scripts.recovery drill data/generated/payments.sqlite
+      - run: PULSE_ENVIRONMENT=dev docker compose -f compose.yaml -f compose.protected.yaml -f compose.monitoring.yaml --profile stream config -q
       - run: docker compose --profile stream config -q
       - run: docker compose -f compose.yaml -f compose.protected.yaml --profile stream config -q
       - run: docker compose build api
