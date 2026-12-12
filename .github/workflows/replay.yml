@@ -23,3 +23,18 @@ jobs:
           curl --fail http://127.0.0.1:8765/health
       - if: always()
         run: docker compose down
+
+  infrastructure:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infrastructure/terraform
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.16.4"
+      - run: terraform init -backend=false -input=false -lockfile=readonly
+      - run: terraform fmt -check
+      - run: terraform validate
+      - run: terraform test

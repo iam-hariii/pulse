@@ -150,3 +150,9 @@ USD rates. Estimates cover only reported tokens for the selected model,
 including responses rejected after identity validation. Failed calls and
 retries can lack usage. Missing usage is counted separately. Cached pricing,
 tiering and other charges are outside the estimate. No rates are assumed.
+
+## Google Cloud infrastructure
+
+See the [Terraform runbook](infrastructure/terraform/README.md) for the private
+cloud foundation, optional compute and budget settings, and analytics export.
+CI validates the configuration with a mock provider and never applies it.

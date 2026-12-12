@@ -1,0 +1,62 @@
+[
+  {
+    "name": "tenant",
+    "type": "STRING",
+    "mode": "REQUIRED"
+  },
+  {
+    "name": "hour",
+    "type": "TIMESTAMP",
+    "mode": "REQUIRED"
+  },
+  {
+    "name": "region",
+    "type": "STRING",
+    "mode": "REQUIRED"
+  },
+  {
+    "name": "currency",
+    "type": "STRING",
+    "mode": "REQUIRED"
+  },
+  {
+    "name": "stream",
+    "type": "STRING",
+    "mode": "REQUIRED"
+  },
+  {
+    "name": "attempts",
+    "type": "INTEGER",
+    "mode": "REQUIRED"
+  },
+  {
+    "name": "failed",
+    "type": "INTEGER",
+    "mode": "REQUIRED"
+  },
+  {
+    "name": "failed_minor",
+    "type": "INTEGER",
+    "mode": "REQUIRED"
+  },
+  {
+    "name": "rate",
+    "type": "FLOAT",
+    "mode": "REQUIRED"
+  },
+  {
+    "name": "baseline_rate",
+    "type": "FLOAT",
+    "mode": "NULLABLE"
+  },
+  {
+    "name": "excess_failures",
+    "type": "FLOAT",
+    "mode": "NULLABLE"
+  },
+  {
+    "name": "scenario_minor",
+    "type": "INTEGER",
+    "mode": "NULLABLE"
+  }
+]
