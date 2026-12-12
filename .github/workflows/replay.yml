@@ -33,7 +33,9 @@ jobs:
       - name: Verify synthetic image and distribution notices
         run: |
           docker run --rm -i --network none pulse:local python - <<'PY'
+          from importlib.util import find_spec
           from importlib.metadata import distribution
+          assert all(find_spec(tool) is None for tool in ("pip", "setuptools", "ensurepip"))
           import json
           from pathlib import Path
           package = distribution("pulse-revenue-intelligence")
