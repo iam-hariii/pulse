@@ -8,17 +8,29 @@ tar -xzf "$dir/trivy.tar.gz" -C "$dir" trivy
 "$dir/trivy" image --image-src docker --scanners vuln --severity HIGH,CRITICAL --format json --output trivy.json pulse:local
 python - <<'PY'
 import json
+import os
 from pathlib import Path
 
 report = json.loads(Path('trivy.json').read_text())
 if not report.get("Results"):
     raise SystemExit("Missing scan results")
 blocking = 0
+findings = 0
+ids = set()
 for target in report["Results"]:
     for item in target.get("Vulnerabilities", []):
+        findings += 1
+        ids.add(item["VulnerabilityID"])
         fixed = item.get("FixedVersion")
         print(item["Severity"], item["VulnerabilityID"], item["PkgName"], fixed or "no fix")
         blocking += int(item["Severity"] == "CRITICAL" and bool(fixed))
+summary = f"{findings} high or critical package findings across {len(ids)} unique IDs. {blocking} fixable critical findings."
+print(summary)
+if os.getenv("GITHUB_STEP_SUMMARY"):
+    with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as output:
+        print("### Image review\n",summary,file=output)
+        if findings:
+            print("Review the image-vulnerabilities artifact before release.",file=output)
 if blocking:
     raise SystemExit(f"{blocking} fixable critical findings")
 PY

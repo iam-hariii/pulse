@@ -1,0 +1,20 @@
+[Unit]
+Description=Upload a verified Pulse snapshot to a private bucket
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=pulse-backup
+WorkingDirectory=/opt/pulse
+BindReadOnlyPaths=/var/lib/docker/volumes/pulse_protected_state/_data:/run/pulse-source
+EnvironmentFile=/etc/pulse/backup.env
+Environment=CLOUDSDK_CONFIG=/var/lib/pulse-backup/gcloud
+StateDirectory=pulse-backup
+ExecStart=/usr/bin/python3 -m scripts.offsite /run/pulse-source/payments.sqlite ${PULSE_BACKUP_BUCKET}
+TimeoutStartSec=25min
+UMask=0077
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true

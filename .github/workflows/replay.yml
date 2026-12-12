@@ -71,6 +71,10 @@ jobs:
       - uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: "1.16.4"
+      - name: Validate backup timer and service
+        run: |
+          systemd-analyze verify ../pulse-backup.service ../pulse-backup.timer
+          systemd-analyze calendar '*-*-* *:00,30:00 UTC'
       - run: terraform init -backend=false -input=false -lockfile=readonly
       - run: terraform fmt -check
       - run: terraform validate

@@ -66,3 +66,23 @@ run "monitoring_off" {
     error_message = "No monitoring resources by default."
   }
 }
+
+run "backup_off" {
+  command = plan
+  assert {
+    condition     = length(google_storage_bucket.backups) == 0 && length(google_storage_bucket_iam_member.backup_writer) == 0
+    error_message = "Backups must be opt-in."
+  }
+}
+
+run "private_backup" {
+  command = plan
+  variables {
+    enable_backups = true
+    host           = { subnet = "private", zone_suffix = "a", image = "debian-cloud/debian-12" }
+  }
+  assert {
+    condition     = google_storage_bucket.backups[0].public_access_prevention == "enforced" && google_storage_bucket.backups[0].uniform_bucket_level_access && !google_storage_bucket.backups[0].force_destroy && google_storage_bucket.backups[0].name != google_storage_bucket.stage.name && google_storage_bucket_iam_member.backup_writer[0].role == "roles/storage.objectCreator"
+    error_message = "Keep review backups private, separate and create-only for the host."
+  }
+}

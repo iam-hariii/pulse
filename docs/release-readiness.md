@@ -17,7 +17,7 @@ production readiness.
 ## Remaining gates
 
 - [ ] Review the latest image report and resolve or document acceptance of
-  remaining risks. The d676dd6 run listed 47 high-severity package findings
+  remaining risks. The 6f464be run listed 47 high-severity package findings across 11 distinct vulnerability IDs
   without fixes. Check the current artifact before making a release decision.
 - [ ] Review a real Terraform plan, permissions, region, costs and state storage.
   Obtain approval before provisioning anything billable.
@@ -25,7 +25,7 @@ production readiness.
   authorization, account revocation and rollback with a real deployment identity.
 - [ ] Run sustained managed messaging and mixed API load. Record backlog,
   redelivery, latency and cost. Confirm monitoring and alert delivery.
-- [ ] Schedule protected off-host backups and time an independent restore.
+- [ ] Enable and verify the [protected backup timer](runbooks/reliability.md#optional-off-host-backup-timer) and time an independent restore.
   Compare actual downtime and lost writes against the [proposed objectives](runbooks/reliability.md).
 - [ ] Complete a consented live model evaluation with labeled cases or explicitly
   scope the release to rules-only decisions. Record missing usage and cost.

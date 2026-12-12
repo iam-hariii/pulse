@@ -1,0 +1,11 @@
+[Unit]
+Description=Back up the protected Pulse review database twice an hour
+
+[Timer]
+OnCalendar=*-*-* *:00,30:00 UTC
+Persistent=true
+RandomizedDelaySec=60
+Unit=pulse-backup.service
+
+[Install]
+WantedBy=timers.target
