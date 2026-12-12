@@ -1,4 +1,8 @@
 FROM python:3.11-slim
+# Pick up security updates published after the base image was built.
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y --no-install-recommends && \
+    apt-get clean && rm -rf /var/lib/apt/lists/*
+RUN python -m pip install --no-cache-dir --upgrade setuptools
 WORKDIR /app
 COPY pyproject.toml ./
 COPY src/ src/
