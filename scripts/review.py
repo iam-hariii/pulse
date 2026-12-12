@@ -13,7 +13,12 @@ def render(lines):
     rows.sort(key=lambda r: (r.priority.value, -r.financial.revenue_gap_usd))
     data = json.dumps([r.model_dump(mode="json") for r in rows], allow_nan=False)
     template = Path(__file__).resolve().parents[1] / "frontend" / "review.html"
-    return template.read_text(encoding="utf8").replace("/*DATA*/", data.replace("<", r"\u003c"))
+    page = template.read_text(encoding="utf8")
+    if all(r.source_type == "synthetic" for r in rows):
+        page = page.replace("GA4 SAMPLE", "SYNTHETIC DEMO").replace(
+            "Historical replay", "Simulation"
+        )
+    return page.replace("/*DATA*/", data.replace("<", r"\u003c"))
 
 
 if __name__ == "__main__":

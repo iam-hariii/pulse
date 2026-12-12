@@ -1,0 +1,7 @@
+The MIT grant applies to original Pulse code. It excludes third-party
+components, historical data and derived research outputs, fixtures/sample.zip
+and docs/media. No additional rights in those materials are granted.
+The container builds a synthetic demonstration without those assets.
+Dependencies retain their respective licenses. Keep their notices intact.
+Source of historical research data (excluded from the container):
+https://developers.google.com/analytics/bigquery/web-ecommerce-demo-dataset

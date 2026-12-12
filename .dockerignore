@@ -5,8 +5,8 @@
 !frontend/review.html
 !scripts/
 !scripts/*.py
-!fixtures/
-!fixtures/sample.zip
+!LICENSE
+!NOTICE
 !pyproject.toml
 **/__pycache__/
 **/*.egg-info/

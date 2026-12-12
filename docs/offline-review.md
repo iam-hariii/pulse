@@ -31,7 +31,7 @@ workload and rules-only decision checks.
   [image run](https://github.com/iam-hariii/pulse/actions/runs/48993964616)
   covered the application before these test and documentation changes.
 
-## Image review
+## Previous Debian image review
 
 The linked run's Trivy artifact reported 47 high findings, no critical
 findings and no fixed versions for the following groups. Counts are package
@@ -54,22 +54,20 @@ Passing the scan job alone does not constitute acceptance.
 
 ## Distribution review
 
-- The original code has no selected public reuse license. Preserve existing
-  terms until ownership and license scope are confirmed. The working tree
-  and existing history remain intact.
-- fixtures/sample.zip includes synthetic replay data, two raw aggregate CSVs
-  and derived historical tables. The historical source is the
-  [GA4 sample](https://developers.google.com/analytics/bigquery/web-ecommerce-demo-dataset).
-  Record redistribution permission or replace derived data with independently
-  generated fixtures before distributing a release archive. The Dockerfile
-  embeds the archive, so this applies to the image too.
-- docs/media/dashboard.png and docs/media/pulse-demo.webm display sample
-  outputs. Confirm the content and recording rights or regenerate them with
-  cleared fixtures. Check historical public copies separately.
-- Check [local dependency metadata](dependency-inventory.csv) against the
-  final image and retain applicable notices. The local environment includes
-  development tooling and excludes Linux base packages. Resolve missing
-  license metadata and review the exact release image before redistribution.
+The [MIT license](../LICENSE) covers original code. The [notice](../NOTICE)
+excludes historical outputs, the sample archive, media and third-party
+components. The [GA4 source](https://developers.google.com/analytics/bigquery/web-ecommerce-demo-dataset)
+remains documented for the separate research replay. No permission to
+redistribute that material is assumed. Preserve the historical checkout
+and avoid distributing repository snapshots as release packages.
+
+Use the Python wheel for library distribution. It carries both notices.
+The demo image generates fresh synthetic cases, daily values and simulated
+payments. CI verifies the installed notices and input provenance. Use
+the image for private testing. Before public image distribution, retain
+the exact Trivy inventory and satisfy applicable dependency notice and
+source obligations. The [older development inventory](dependency-inventory.csv)
+describes a Windows environment and predates the MIT grant.
 
 ## Draft release notes
 
