@@ -1,6 +1,6 @@
 # Pulse v1.0 readiness
 
-**Decision — hold the release.** The package metadata is still 0.1.0. A
+**Decision — hold the release.** The package metadata is 1.0.0rc1. A
 successful local build or a passing CI workflow alone cannot establish
 production readiness.
 
@@ -36,6 +36,32 @@ See the [offline review and draft release notes](offline-review.md).
 - [ ] Confirm the intended release scope, update package metadata and change
   notes, rerun the checks on that exact commit and obtain release approval
   before creating a tag.
+
+## Independent backup drill
+
+Run from the repository root on a separate recovery host with the Google Cloud
+CLI and read access to the backup bucket. Save one trusted backup_complete
+JSON log record in receipt.json. Use the original record from the publisher,
+not a receipt reconstructed from the bucket. Supply the bucket independently.
+
+```sh
+python -m scripts.verify_backup receipt.json "$BACKUP_BUCKET"
+```
+
+The command downloads only the matching manifest and sibling database, checks
+the receipt hash, restores to a temporary directory, verifies SQLite integrity
+and row counts including review history, then removes the temporary files.
+A failure exits nonzero. Keep the restore_verified JSON in the drill record.
+Its elapsed time covers downloading and restoring. Snapshot age measures time
+since backup started. Measure actual service downtime and missed writes in
+staging separately. This command never switches the running service.
+
+## Candidate changes
+
+1.0.0rc1 adds the independent drill and corruption tests to the rules-based
+review workflow. Existing backup receipts and database schemas are unchanged.
+No migration is required. Keep the prior image available for rollback.
+The candidate is for private validation pending the gates above.
 
 ## Local preflight
 
