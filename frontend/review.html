@@ -5,14 +5,14 @@
 <header><strong>Pulse</strong>REVENUE PROTECTION &nbsp; / &nbsp; Historical replay</header>
 <main><small>GA4 SAMPLE · ADVISORY ONLY</small><h1 id="total"></h1>
 <p>Gaps are estimates against rolling baselines. No action is executed. Reviews are stored in the local database in server mode, or browser storage when opened as a file.</p>
-<button id="save">Export review history</button><span id="warning"></span>
+<button id="save">Export review history</button><span role="status" id="warning"></span>
 <article id="insights" hidden></article><br><section><nav id="queue"></nav><article id="detail"></article></section></main>
 <script>
 const report=/*REPORT*/null
 const rows=/*DATA*/, el=id=>document.getElementById(id), usd=x=>x.toLocaleString('en-US',{style:'currency',currency:'USD'})
 const key='pulse.review.v1.'+rows.map(x=>x.incident_id+'-'+x.financial.revenue_gap_usd).join(',')
-let log=[]
-const hosted=typeof location!=='undefined' && location.protocol==='http:' && location.hostname==='127.0.0.1'
+let log=[], session={name:null,role:'demo'}
+const hosted=typeof location!=='undefined' && ['http:','https:'].includes(location.protocol)
 if(!hosted)try{log=JSON.parse(localStorage.getItem(key)||'[]')}catch{el('warning').textContent='Session only. Export before closing.'}
 function add(parent,tag,value){const n=document.createElement(tag);n.textContent=value;parent.append(n);return n}
 function renderReport(){
@@ -69,14 +69,16 @@ function show(r){
  add(d,'aside',r.limitations.join(' '))
  add(d,'h3',a.owner+' · respond within '+a.response_minutes+' min')
  const hist=log.filter(x=>x.id===id),state=hist.at(-1)?.state
- for(const x of hist)add(d,'p',[x.time,x.state,x.reviewer,x.action,x.note,x.delta==null?'':'Observed change '+x.delta].join(' · '))
+ for(const x of hist)add(d,'p',[x.time,x.state,x.reviewer+(x.authenticated?"" : " (unverified)"),x.action,x.note,x.delta==null?'':'Observed change '+x.delta].join(' · '))
  add(d,'p','Verification metric: '+a.verification_metric)
  if(state && state!=='Approved')return
+ if(session.role==='viewer'){add(d,'p','Read-only access. A reviewer can record a decision.');return}
  const action=add(d,'select','')
  for(const label of a.recommended_actions)add(action,'option',label)
  if(state){action.value=hist.at(-1).action;action.disabled=true}
  function field(label,type='text'){let i=add(d,'input','');i.placeholder=label;i.type=type;i.ariaLabel=label;return i}
  const who=field('Reviewer'),note=field('Reason or evidence')
+ if(session.name){who.value=session.name;who.readOnly=true}
  let before,after
  if(state){add(d,'p','Use comparable time windows and the same metric units. Change alone does not establish causation.');before=field('Before','number');after=field('After','number')}
  for(const next of state?['Measured']:['Approved','Rejected']){
@@ -99,7 +101,15 @@ function show(r){
 el('total').textContent=rows.length+' incidents · '+usd(rows.reduce((v,r)=>v+r.financial.revenue_gap_usd,0))+' estimated gap'
 el('save').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(log,null,2)],{type:'application/json'}));a.download='pulse-reviews.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 if(hosted){
- el('warning').textContent='Local database connected'
- fetch('/api/reviews').then(async res=>{if(!res.ok)throw Error();log=await res.json();show(rows[0])}).catch(()=>el('warning').textContent='Review database unavailable')
+ el('warning').textContent='Connecting to Pulse…'
+ Promise.all(['/api/session','/api/reviews'].map(async path=>{
+   const res=await fetch(path)
+   if(!res.ok)throw Error()
+   return res.json()
+ })).then(([account,history])=>{
+   session=account;log=history
+   el('warning').textContent=session.name?session.name+' · '+session.role:'Local demo · unverified identities'
+   show(rows[0])
+ }).catch(()=>el('warning').textContent='Review database unavailable')
 }else show(rows[0])
 </script>

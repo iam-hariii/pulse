@@ -35,7 +35,7 @@ POST /api/reviews accepts id, reviewer, action, note and state (Approved or Reje
 Measured requires the same approved action plus numeric before and after.
 Review history is scoped to the incident snapshot. SQLite stores reviewer names and
 notes locally. The standalone HTML uses separate browser storage.
-This single-user demonstration has no identity verification. Keep it on loopback.
+Default demo mode has no identity verification. Keep it on loopback.
 Use synthetic events only. The API appends to the simulated incident stream.
 Use a separate directory for a different experiment to avoid mixing datasets.
 
@@ -70,7 +70,7 @@ and existing authorized SSH access. Keep port 8765 closed to inbound traffic.
 Run docker compose up -d --build api from the checkout on that VM.
 Forward local port 8765 over an authenticated SSH session to 127.0.0.1:8765
 on the VM. Anyone with access to the host loopback can submit reviews.
-Reviewer names are self-reported. Use only for a single trusted operator.
+Demo reviewer names are self-reported. Use only for a single trusted operator.
 
 For optional streaming, give the VM service account subscriber access on
 one pull subscription and use a VM with the cloud-platform access scope.
@@ -156,3 +156,42 @@ tiering and other charges are outside the estimate. No rates are assumed.
 See the [Terraform runbook](infrastructure/terraform/README.md) for the private
 cloud foundation, optional compute and budget settings, and analytics export.
 CI validates the configuration with a mock provider and never applies it.
+
+## Protected single-host review
+
+The default Compose file and python -m pulse.api start a loopback demo.
+To require accounts, use the protected overlay on every Compose command.
+It uses a separate protected_state volume. Demo history stays in the original
+volume. Opening Pulse.html directly still runs an independent offline sample.
+
+Create a private secrets directory outside the image build context rules.
+From the checkout with the virtual environment activated, run
+
+    python -c "from pathlib import Path; Path('secrets').mkdir(exist_ok=True)"
+    python -m pulse.access alex reviewer secrets/accounts.json
+    docker compose -f compose.yaml -f compose.protected.yaml up -d --build --wait api
+
+Save the generated token immediately in a password manager. Use the account
+name and token in the browser's HTTP Basic prompt. Never use this over
+unencrypted remote HTTP. Keep the port on loopback and tunnel over SSH or
+terminate HTTPS at a trusted proxy. Protect the accounts file from writes
+and allow container UID 10001 to read it. The file contains token digests.
+Generate high-entropy tokens with the command above. To revoke access, remove
+the account from the file and recreate the API with the protected overlay
+and --force-recreate. The server loads accounts at startup.
+
+| Role | Allowed operations |
+| --- | --- |
+| viewer | Read all dashboard data and review history |
+| reviewer | Viewer access plus decisions and measurements under their own name |
+| producer | Submit events only |
+
+Only GET /health is public. GET /api/session returns the signed-in dashboard
+identity. Protected mode allows 120 requests per account per minute and 20
+failed sign-ins per peer address per minute. Limits reset on process restart
+and clients behind a proxy can share a peer address. Use one synchronous
+worker. Each successful review and its audit record commit together in SQLite.
+Write and denial logs go to stderr. Audit records are local and mutable by
+the host administrator. Back up SQLite with its online backup mechanism or
+stop both services before snapshotting the volume. This setup assumes a
+trusted team with access to the same data across tenants.

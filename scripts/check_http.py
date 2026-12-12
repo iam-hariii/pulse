@@ -1,5 +1,7 @@
 """Verify HTTP responses over a temporary loopback socket."""
+
 import json
+import os
 from threading import Thread, local
 from urllib.request import urlopen
 from wsgiref.simple_server import make_server
@@ -8,6 +10,7 @@ from pulse.api import create_app
 
 
 def main():
+    os.environ.setdefault("PULSE_LOCAL_DEMO", "1")
     state = local()
 
     def dispatch(env, start):

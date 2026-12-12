@@ -1,7 +1,10 @@
-"""Single-user local API. Never expose the development server publicly."""
+"""Single-process review API. Never expose the development server publicly."""
 
 import hashlib
 import json
+import os
+import sqlite3
+import sys
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
@@ -9,6 +12,7 @@ from wsgiref.simple_server import make_server
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from pulse.access import Limits, accounts, authenticate, permitted
 from pulse.agents.context import IncidentContext
 from pulse.stream import connect, exposure, ingest
 
@@ -24,12 +28,15 @@ class Review(BaseModel):
     after: float | None = Field(default=None, ge=0, strict=True)
 
 
-def application(db, contexts, page):
+def application(db, contexts, page, *, users=None):
     cases = {c.incident_id: c for c in contexts}
     version = hashlib.sha256("".join(c.model_dump_json() for c in contexts).encode()).hexdigest()
     db.execute(
         "CREATE TABLE IF NOT EXISTS reviews(version TEXT,id TEXT,step INTEGER,body TEXT,PRIMARY KEY(version,id,step))"
     )
+
+    db.execute("""CREATE TABLE IF NOT EXISTS review_audit(
+        version TEXT, incident TEXT, actor TEXT, decision TEXT, recorded_at TEXT)""")
 
     def record(review):
         case = cases.get(review.id)
@@ -39,6 +46,7 @@ def application(db, contexts, page):
         if (review.before is not None) != measured or (review.after is not None) != measured:
             raise ValueError("Measurements required only for outcomes")
         with db:
+            db.execute("BEGIN IMMEDIATE")
             previous = db.execute(
                 "SELECT body FROM reviews WHERE version=? AND id=? ORDER BY step DESC LIMIT 1",
                 (version, review.id),
@@ -50,6 +58,7 @@ def application(db, contexts, page):
             ) or (not measured and prior):
                 return 409, {"error": "Invalid transition. Reload the page."}
             item = review.model_dump()
+            item["authenticated"] = users is not None
             item.update(
                 time=datetime.now(UTC).isoformat(),
                 metric=case.response.verification_metric,
@@ -59,6 +68,10 @@ def application(db, contexts, page):
                 "INSERT INTO reviews VALUES(?,?,?,?)",
                 (version, review.id, int(measured), json.dumps(item)),
             )
+            db.execute(
+                "INSERT INTO review_audit VALUES(?,?,?,?,?)",
+                (version, review.id, review.reviewer, review.state, item["time"]),
+            )
             return 201, item
 
     def dispatch(env):
@@ -67,7 +80,7 @@ def application(db, contexts, page):
             if path == "/":
                 return 200, page
             if path == "/health":
-                return 200, {"incidents": len(cases), "status": "ok"}
+                return 200, {"status": "ok"}
             if path == "/api/reviews":
                 return 200, [
                     json.loads(x[0])
@@ -86,14 +99,74 @@ def application(db, contexts, page):
             body = env["wsgi.input"].read(size)
             if path == "/api/events":
                 return 200, ingest(db, "incident", [body.decode()])
-            return record(Review.model_validate_json(body))
+            review = Review.model_validate_json(body)
+            if users is not None and review.reviewer != env["pulse.actor"]:
+                return 403, {"error": "Reviewer must match signed-in account"}
+            return record(review)
         return 404, {"error": "Unknown route"}
+
+    limits = Limits()
+
+    def handle(env):
+        path = env["PATH_INFO"]
+        method = env["REQUEST_METHOD"]
+        if path == "/health" and method == "GET":
+            return dispatch(env)
+        if users is not None:
+            name = authenticate(env.get("HTTP_AUTHORIZATION", ""), users)
+            if not name:
+                if not limits.allow(("anonymous", env.get("REMOTE_ADDR", "unknown")), 20):
+                    return 429, {"error": "Too many requests"}
+                return 401, {"error": "Sign in required"}
+            env["pulse.actor"] = name
+            role = users[name].role
+            if not limits.allow(("account", name), 120):
+                return 429, {"error": "Too many requests"}
+            if not permitted(role, method, path):
+                return 403, {"error": "Access denied"}
+        if path == "/api/session" and method == "GET":
+            return 200, {
+                "name": env.get("pulse.actor"),
+                "role": role if users is not None else "demo",
+            }
+        return dispatch(env)
 
     def app(env, start):
         try:
-            status, data = dispatch(env)
+            status, data = handle(env)
+        except sqlite3.OperationalError as error:
+            if getattr(error, "sqlite_errorcode", 0) & 255 not in (
+                sqlite3.SQLITE_BUSY,
+                sqlite3.SQLITE_LOCKED,
+            ):
+                raise
+            status, data = 503, {"error": "Storage busy"}
         except (ValueError, RecursionError):
             status, data = 400, {"error": "Invalid request"}
+        extra = []
+        if status == 401:
+            extra.append(("WWW-Authenticate", 'Basic realm="Pulse"'))
+        if status in (429, 503):
+            extra.append(("Retry-After", "60" if status == 429 else "2"))
+        if users is not None and (env["REQUEST_METHOD"] != "GET" or status >= 400):
+            path = env["PATH_INFO"]
+            print(
+                json.dumps(
+                    {
+                        "time": datetime.now(UTC).isoformat(),
+                        "actor": env.get("pulse.actor"),
+                        "route": path
+                        if path
+                        in ("/api/events", "/api/reviews", "/api/windows", "/api/session", "/")
+                        else "other",
+                        "status": status,
+                        "method": env["REQUEST_METHOD"][:12],
+                    }
+                ),
+                file=sys.stderr,
+                flush=True,
+            )
+
         html = isinstance(data, bytes)
         from http import HTTPStatus
 
@@ -101,6 +174,9 @@ def application(db, contexts, page):
             f"{status} {HTTPStatus(status).phrase}",
             [
                 ("Content-Type", "text/html; charset=utf-8" if html else "application/json"),
+                *extra,
+                ("X-Content-Type-Options", "nosniff"),
+                ("Referrer-Policy", "no-referrer"),
                 ("Cache-Control", "no-store"),
                 ("X-Frame-Options", "DENY"),
             ],
@@ -118,11 +194,14 @@ def create_app():
         .read_text(encoding="utf8")
         .splitlines()
     ]
+    users = accounts()
     db = connect(path / "payments.sqlite")
-    return application(db, contexts, Path("Pulse.html").read_bytes())
+    db.execute("PRAGMA journal_mode=WAL")
+    return application(db, contexts, Path("Pulse.html").read_bytes(), users=users)
 
 
 if __name__ == "__main__":
+    os.environ.setdefault("PULSE_LOCAL_DEMO", "1")
     app = create_app()
     with make_server("127.0.0.1", 8765, app) as httpd:
         print("Pulse on http://127.0.0.1:8765")

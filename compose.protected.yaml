@@ -1,0 +1,15 @@
+services:
+  api:
+    environment:
+      PULSE_LOCAL_DEMO: "0"
+      PULSE_ACCOUNTS_FILE: /run/secrets/accounts
+    volumes: ["protected_state:/app/data/generated"]
+    secrets:
+      - accounts
+  worker:
+    volumes: ["protected_state:/app/data/generated"]
+volumes:
+  protected_state:
+secrets:
+  accounts:
+    file: ./secrets/accounts.json

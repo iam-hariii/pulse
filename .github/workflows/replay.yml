@@ -17,6 +17,7 @@ jobs:
       - run: node tests/review.cjs
       - run: python -m scripts.check_http
       - run: docker compose --profile stream config -q
+      - run: docker compose -f compose.yaml -f compose.protected.yaml --profile stream config -q
       - run: docker compose build api
       - run: |
           docker compose up -d --wait --wait-timeout 120 api

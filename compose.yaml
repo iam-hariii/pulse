@@ -2,6 +2,8 @@ services:
   api:
     build: .
     image: pulse:local
+    environment:
+      PULSE_LOCAL_DEMO: '1'
     ports: ["127.0.0.1:8765:8765"]
     volumes: ["state:/app/data/generated"]
     restart: unless-stopped
