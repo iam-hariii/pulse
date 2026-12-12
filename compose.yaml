@@ -1,0 +1,25 @@
+services:
+  api:
+    build: .
+    image: pulse:local
+    ports: ["127.0.0.1:8765:8765"]
+    volumes: ["state:/app/data/generated"]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8765/health',timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+  worker:
+    image: pulse:local
+    profiles: ["stream"]
+    depends_on:
+      api:
+        condition: service_healthy
+    command: ["python", "-m", "pulse.worker"]
+    environment:
+      PULSE_SUBSCRIPTION: ${PULSE_SUBSCRIPTION:-}
+    volumes: ["state:/app/data/generated"]
+    restart: unless-stopped
+volumes:
+  state:

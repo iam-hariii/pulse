@@ -1,0 +1,94 @@
+# Pulse | Revenue protection
+
+After building, open Pulse.html to explore the prepared sample without installing anything.
+Use the local server for persistent incident decisions and refreshed payment windows.
+
+## Run from a fresh checkout in Windows PowerShell
+
+    py -3.11 -m venv .venv
+    .\.venv\Scripts\python.exe -m pip install -e ".[dev,ai]"
+    .\.venv\Scripts\python.exe -m zipfile -e fixtures/sample.zip .
+    .\.venv\Scripts\python.exe -m scripts.build
+    .\.venv\Scripts\python.exe -m pulse.api
+
+Open http://127.0.0.1:8765 in your browser. Stop with Ctrl+C.
+Run tests with the same Python interpreter using -m pytest -q.
+The dashboard smoke test runs with node tests/review.cjs.
+
+The included GA4 aggregate sample and synthetic events are needed for this replay.
+The snapshot uses rules. To use a provider, configure PULSE_LLM_ settings per
+src/pulse/agents/config.py in your environment, then explicitly run
+python -m scripts.build --configured-provider. This may send all 11 contexts
+to the selected provider and incur charges. Never commit credentials.
+The model can choose only existing action and hypothesis indices.
+Fallbacks are recorded in data/generated/analysis.json. No action executes.
+
+## Local API
+
+GET /health, /api/windows and /api/reviews return JSON. The payment panel
+refreshes every 15 seconds. POST /api/events accepts a single canonical v1.0
+payment simulation event with explicit event ID, timestamp, currency and amount.
+Use Content-Type application/json and X-Pulse local for writes.
+Rejections are counted and fingerprinted. Retain the source to correct and replay.
+Retrying identical IDs is safe. Conflicting payloads are rejected.
+POST /api/reviews accepts id, reviewer, action, note and state (Approved or Rejected).
+Measured requires the same approved action plus numeric before and after.
+Review history is scoped to the incident snapshot. SQLite stores reviewer names and
+notes locally. The standalone HTML uses separate browser storage.
+This single-user demonstration has no identity verification. Keep it on loopback.
+Use synthetic events only. The API appends to the simulated incident stream.
+Use a separate directory for a different experiment to avoid mixing datasets.
+
+## Interpretation
+
+The USD gap is relative to rolling expectations, not confirmed loss. The
+forecast compares last week with a four-week weekday mean, selecting on
+the first 32 rolling predictions and reporting the next 32 separately.
+The comparison was developed after looking at the full sample. A future
+independent period is needed for prospective validation.
+The INR scenario uses matched UTC hour, region, tenant and currency.
+Excess failures above baseline times average failed amount times assumed
+recovery is a scenario, not causal impact. Small groups can be noisy.
+
+## Verification and operations
+
+Only extract the sample into a fresh checkout. Extraction replaces files with matching names.
+After building, run python -m scripts.check_http to probe the dashboard, health,
+reviews and payment windows on a temporary loopback port.
+
+A Windows Python 3.11 replay inserted 37,960 events in 3.06 seconds
+(about 12,405 events/s, including file reads and SQLite writes).
+This is one local batch measurement. To repeat, use a fresh checkout and
+inspect ingest_seconds in data/generated/analysis.json. Reusing a database
+measures duplicate handling. The 32-day holdout MAE was USD 1,610.88
+for prior week versus USD 2,304.57 for the weekday mean.
+
+## Private single-host deployment
+
+Use a Linux Compute Engine VM with Docker Compose v2, persistent storage
+and existing authorized SSH access. Keep port 8765 closed to inbound traffic.
+Run docker compose up -d --build api from the checkout on that VM.
+Forward local port 8765 over an authenticated SSH session to 127.0.0.1:8765
+on the VM. Anyone with access to the host loopback can submit reviews.
+Reviewer names are self-reported. Use only for a single trusted operator.
+
+For optional streaming, give the VM service account subscriber access on
+one pull subscription and use a VM with the cloud-platform access scope.
+Set PULSE_SUBSCRIPTION to projects/PROJECT/subscriptions/SUBSCRIPTION and run
+docker compose --profile stream up -d worker. Publish one UTF-8 BusinessEvent
+JSON object per message. Use synthetic events for this demo. The worker
+commits each batch before acknowledgement. Delivery retries are deduplicated.
+Invalid inputs leave fingerprints only. Retain source messages for correction.
+
+Check docker compose ps and docker compose logs worker for restarts and
+rejected batches. In Cloud Monitoring track subscription oldest unacked
+message age and backlog. Investigate sustained growth by checking subscriber
+permissions, available disk and worker logs. Restart failed services with
+docker compose --profile stream restart. Stop both services before taking
+a disk snapshot. Keep the state volume across upgrades. Do not use down -v.
+The sample and dashboard are versioned together. Use a new volume for an
+incompatible sample after backing up the previous one.
+
+Remote CI, live providers, container startup and managed delivery still
+require independent verification. Rule output is the default. No automated
+remediation or production multi-user access is enabled.

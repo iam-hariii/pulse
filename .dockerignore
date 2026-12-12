@@ -1,0 +1,13 @@
+*
+!src/
+!src/**
+!frontend/
+!frontend/review.html
+!scripts/
+!scripts/*.py
+!fixtures/
+!fixtures/sample.zip
+!pyproject.toml
+**/__pycache__/
+**/*.egg-info/
+**/.env*

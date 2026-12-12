@@ -52,3 +52,6 @@ data/raw/
 
 # Jupyter
 .ipynb_checkpoints/
+
+# Generated dashboard snapshot
+/Pulse.html

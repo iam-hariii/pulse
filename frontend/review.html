@@ -1,0 +1,105 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Pulse · Incident review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f6;color:#172e39;font:15px/1.5 system-ui}header{background:#102e38;color:white;padding:24px 6%;display:flex;align-items:center;gap:22px}strong{font-size:26px;color:#69e7bf}main{max-width:1180px;margin:auto;padding:3%}section{display:grid;grid-template-columns:310px 1fr;gap:22px}article,nav{background:white;padding:22px;border-radius:16px}button,select,input{font:inherit;padding:10px;border:1px solid #cfdbdf;border-radius:8px;background:white;color:inherit;margin:4px;max-width:100%}button{cursor:pointer}button:hover,.on{background:#11675c;color:white}nav button{text-align:left;width:100%;margin:4px 0}small{display:block;letter-spacing:1px;font-weight:650}h1,h2{margin:8px 0}p{margin:10px 0}aside{padding:14px;background:#fff3dc;border-radius:10px}meter{display:block;width:100%;height:18px}li{margin:6px 0}@media(max-width:750px){section{display:block}nav{max-height:260px;overflow:auto}header{flex-wrap:wrap}}
+</style>
+<header><strong>Pulse</strong>REVENUE PROTECTION &nbsp; / &nbsp; Historical replay</header>
+<main><small>GA4 SAMPLE · ADVISORY ONLY</small><h1 id="total"></h1>
+<p>Gaps are estimates against rolling baselines. No action is executed. Reviews are stored in the local database in server mode, or browser storage when opened as a file.</p>
+<button id="save">Export review history</button><span id="warning"></span>
+<article id="insights" hidden></article><br><section><nav id="queue"></nav><article id="detail"></article></section></main>
+<script>
+const report=/*REPORT*/null
+const rows=/*DATA*/, el=id=>document.getElementById(id), usd=x=>x.toLocaleString('en-US',{style:'currency',currency:'USD'})
+const key='pulse.review.v1.'+rows.map(x=>x.incident_id+'-'+x.financial.revenue_gap_usd).join(',')
+let log=[]
+const hosted=typeof location!=='undefined' && location.protocol==='http:' && location.hostname==='127.0.0.1'
+if(!hosted)try{log=JSON.parse(localStorage.getItem(key)||'[]')}catch{el('warning').textContent='Session only. Export before closing.'}
+function add(parent,tag,value){const n=document.createElement(tag);n.textContent=value;parent.append(n);return n}
+function renderReport(){
+ if(!report)return
+ const panel=el('insights'), fc=report.forecast
+ panel.replaceChildren();panel.hidden=false
+ add(panel,'small','HISTORICAL FORECAST / '+fc.next_day)
+ add(panel,'h2',usd(fc.forecast_usd)+' projected revenue')
+ add(panel,'p',fc.method+' · '+fc.holdout_days+' holdout days · Mean absolute error '+usd(fc.holdout_mae_usd)+' vs '+usd(fc.alternative_mae_usd)+' for the alternative. Treat this as a rough estimate.')
+ add(panel,'small','SIMULATED PAYMENTS / INR')
+ const windows=report.windows.filter(x=>x.stream==='incident' && x.currency==='INR' && x.baseline_rate!=null)
+ const money=x=>x.toLocaleString('en-IN',{style:'currency',currency:'INR'})
+ const rate=add(panel,'input','');rate.type='range';rate.min=0;rate.max=100;rate.value=Math.round(report.recovery_fraction*100);rate.ariaLabel='Assumed recovery percent'
+ const scenario=add(panel,'p','')
+ rate.oninput=()=>{
+ const sum=windows.reduce((v,x)=>v+Math.max(0,x.failed-x.attempts*x.baseline_rate)*x.failed_minor/Math.max(x.failed,1),0)
+ scenario.textContent=rate.value+'% recovery of excess failures would represent '+money(sum*rate.value/10000)+' in this simulation. Assumes average failed order value in each region and hour.'
+ }
+ rate.oninput()
+ const list=add(panel,'details','');add(list,'summary','Compare regional failure rates by UTC hour')
+ for(const x of windows)add(list,'p',x.tenant+' · '+x.region+' · '+x.hour+' · '+x.failed+'/'+x.attempts+' failed ('+(100*x.rate).toFixed(1)+'% vs '+(100*x.baseline_rate).toFixed(1)+'% baseline)')
+}
+renderReport()
+if(hosted){
+ async function refreshWindows(){
+ try{
+ const res=await fetch('/api/windows')
+ if(!res.ok)throw Error()
+ const windows=await res.json()
+ if(JSON.stringify(windows)!==JSON.stringify(report.windows)){
+ report.recovery_fraction=Number(el('insights').querySelector('input').value)/100
+ report.windows=windows;renderReport()
+ }
+ }catch{el('warning').textContent='Payment refresh unavailable. Showing previous snapshot.'}
+ }
+ refreshWindows();setInterval(refreshWindows,15000)
+}
+function show(r){
+ const q=el('queue'),d=el('detail'),id=r.incident_id,f=r.financial,a=r.response
+ q.replaceChildren();d.replaceChildren()
+ add(q,'small','PRIORITY / ESTIMATED GAP')
+ for(const x of rows){
+ const b=add(q,'button',x.priority+'   ·   '+x.observation_date+'   ·   '+usd(x.financial.revenue_gap_usd))
+ add(b,'div',x.response.owner+' / '+(log.filter(y=>y.id===x.incident_id).at(-1)?.state||'Pending'))
+ if(x===r)b.className='on';b.onclick=()=>show(x)}
+ add(d,'small',id+'   /   '+r.severity.toUpperCase())
+ add(d,'h2',usd(f.revenue_gap_usd)+' below baseline')
+ add(d,'p',usd(f.actual_revenue_usd)+' actual vs '+usd(f.expected_revenue_usd)+' expected over a '+r.baseline_days+'-day baseline')
+ const m=add(d,'meter','');m.max=f.expected_revenue_usd;m.value=f.actual_revenue_usd
+ const advice=report?.investigations.find(x=>x.incident_id===id)
+ if(advice)add(d,'p','Suggested investigation ('+advice.mode+'): '+(advice.hypothesis?.metric||'Review evidence')+' · '+advice.action)
+ add(d,'h3','Ranked hypotheses')
+ for(const h of r.hypotheses)add(d,'p',h.rank+'. '+h.suspected_cause.replaceAll('_',' ')+' · '+h.metric+' ('+h.deviation_pct+'%)')
+ add(d,'aside',r.limitations.join(' '))
+ add(d,'h3',a.owner+' · respond within '+a.response_minutes+' min')
+ const hist=log.filter(x=>x.id===id),state=hist.at(-1)?.state
+ for(const x of hist)add(d,'p',[x.time,x.state,x.reviewer,x.action,x.note,x.delta==null?'':'Observed change '+x.delta].join(' · '))
+ add(d,'p','Verification metric: '+a.verification_metric)
+ if(state && state!=='Approved')return
+ const action=add(d,'select','')
+ for(const label of a.recommended_actions)add(action,'option',label)
+ if(state){action.value=hist.at(-1).action;action.disabled=true}
+ function field(label,type='text'){let i=add(d,'input','');i.placeholder=label;i.type=type;i.ariaLabel=label;return i}
+ const who=field('Reviewer'),note=field('Reason or evidence')
+ let before,after
+ if(state){add(d,'p','Use comparable time windows and the same metric units. Change alone does not establish causation.');before=field('Before','number');after=field('After','number')}
+ for(const next of state?['Measured']:['Approved','Rejected']){
+ add(d,'button',({Approved:'Record approval',Rejected:'Reject',Measured:'Record outcome'})[next]).onclick=()=>{
+ if(!who.value.trim()||!note.value.trim())return alert('Enter reviewer and evidence.')
+ let delta=null
+ if(state){if(!before.value||!after.value||Math.min(+before.value,+after.value)<0)return alert('Enter two nonnegative measurements.');delta=+after.value-Number(before.value);if(!Number.isFinite(delta))return}
+ if(hosted){
+ const entry={id,state:next,reviewer:who.value,note:note.value,action:action.value}
+ if(state){entry.before=Number(before.value);entry.after=Number(after.value)}
+ fetch('/api/reviews',{method:'POST',headers:{'Content-Type':'application/json','X-Pulse':'local'},body:JSON.stringify(entry)})
+ .then(async res=>{if(!res.ok)throw Error();log.push(await res.json());show(r)})
+ .catch(()=>alert('Could not confirm the update. Reload to check review history.'))
+ return
+ }
+ log.push({id,state:next,time:new Date().toISOString(),reviewer:who.value,note:note.value,action:action.value,metric:a.verification_metric,before:before?.value,after:after?.value,delta})
+ try{localStorage.setItem(key,JSON.stringify(log))}catch{el('warning').textContent='Session only. Export before closing.'}
+ show(r)}}
+}
+el('total').textContent=rows.length+' incidents · '+usd(rows.reduce((v,r)=>v+r.financial.revenue_gap_usd,0))+' estimated gap'
+el('save').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(log,null,2)],{type:'application/json'}));a.download='pulse-reviews.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+if(hosted){
+ el('warning').textContent='Local database connected'
+ fetch('/api/reviews').then(async res=>{if(!res.ok)throw Error();log=await res.json();show(rows[0])}).catch(()=>el('warning').textContent='Review database unavailable')
+}else show(rows[0])
+</script>
