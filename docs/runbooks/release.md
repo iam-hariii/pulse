@@ -5,8 +5,7 @@ and a disposable Docker Compose rollout on GitHub-hosted Linux. The rollback
 drill deliberately starts a demo-only candidate on loopback using synthetic
 data. It must fail the anonymous access check, return exit code 2 and restore
 the original protected image ID. Trivy reports high and critical findings in
-the seven-day image-vulnerabilities artifact. Fixable critical findings block
-release. Review all other findings and stale dependencies before approval.
+the seven-day image-vulnerabilities artifact. All high and critical findings block release. Review all other findings and stale dependencies before approval.
 
 ## Bootstrap outside CI
 
