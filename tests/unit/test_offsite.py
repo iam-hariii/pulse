@@ -45,7 +45,28 @@ def test_offsite(tmp_path):
 
 
 def test_precondition(tmp_path):
-    with patch("scripts.offsite.subprocess.run") as run:
-        upload(tmp_path / "test", "gs://pulse-private-backups/snapshot")
-    assert "--if-generation-match=0" in run.call_args.args[0]
-    assert run.call_args.kwargs["check"] is True
+    file = tmp_path / "example"
+    file.write_bytes(b"abc")
+    with (
+        patch("scripts.offsite.subprocess.run") as run,
+        patch("scripts.offsite.HTTPSConnection") as make,
+    ):
+        run.return_value.stdout = "temporary-test-value"
+        client = make.return_value
+        response = client.getresponse.return_value
+        response.status = 200
+        response.read.return_value = b'{"name":"a/b","size":"3"}'
+        upload(file, "gs://pulse-private-backups/a/b")
+        make.assert_called_once_with("storage.googleapis.com", timeout=600)
+        assert client.request.call_count == 1
+        method, path, _, headers = client.request.call_args.args
+        assert method == "POST"
+        assert "ifGenerationMatch=0" in path and "name=a%2Fb" in path
+        assert headers["Content-Length"] == "3"
+        response.status = 412
+        with pytest.raises(OSError, match="412"):
+            upload(file, "gs://pulse-private-backups/a/b")
+        response.status = 200
+        response.read.return_value = b'{"name":"a/b","size":"4"}'
+        with pytest.raises(ValueError, match="receipt"):
+            upload(file, "gs://pulse-private-backups/a/b")
