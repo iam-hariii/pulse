@@ -1,6 +1,6 @@
 # Pulse v1.0 readiness
 
-**Decision — hold the release.** The package metadata is 1.0.0rc1. A
+**Release policy** — The package targets 1.0.0. Check the [release record](https://github.com/iam-hariii/pulse/releases) for publication and validation evidence. A
 successful local build or a passing CI workflow alone cannot establish
 production readiness.
 

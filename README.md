@@ -71,5 +71,5 @@ server with Ctrl+C before starting Docker on the same port.
 - [Monitoring, alerting and recovery](docs/runbooks/reliability.md)
 - [Portfolio and interview guide](docs/portfolio.md)
 
-**Release status** — Pre-release. The application and recovery drills have
+**Release status** — [Version history](CHANGELOG.md) and [published releases](https://github.com/iam-hariii/pulse/releases). The application and recovery drills have
 run locally and in CI. The [Mumbai staging rehearsal](docs/mumbai-staging.md) covered protected API traffic, message replay, backup recovery and alert delivery. The [Gemini evaluation](docs/gemini-evaluation.md) covered all 11 samples. See the [cloud options](docs/cloud-options.md) and [remaining release gates](docs/release-readiness.md) before staging.
