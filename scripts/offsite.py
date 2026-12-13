@@ -2,22 +2,52 @@
 
 import argparse
 import json
+import os
 import re
 import subprocess
+from contextlib import closing
 from datetime import UTC, datetime
+from http.client import HTTPSConnection
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from urllib.parse import urlencode
 from uuid import uuid4
 
 from scripts.recovery import snapshot
 
 
 def upload(file, uri):
-    subprocess.run(
-        ["gcloud", "storage", "cp", "--quiet", "--if-generation-match=0", str(file), uri],
+    """Create without an object metadata lookup or overwrite permission."""
+    match = re.fullmatch(r"gs://([a-z0-9][a-z0-9-]{1,61}[a-z0-9])/(.+)", uri)
+    if not match:
+        raise ValueError("Invalid storage destination")
+    bucket, name = match.groups()
+    token = subprocess.run(
+        ["gcloud.cmd" if os.name == "nt" else "gcloud", "auth", "print-access-token", "--quiet"],
         check=True,
-        timeout=600,
-    )
+        capture_output=True,
+        text=True,
+        timeout=60,
+    ).stdout.strip()
+    query = urlencode({"uploadType": "media", "ifGenerationMatch": 0, "name": name})
+    with closing(HTTPSConnection("storage.googleapis.com", timeout=600)) as client:
+        with file.open("rb") as stream:
+            client.request(
+                "POST",
+                f"/upload/storage/v1/b/{bucket}/o?{query}",
+                stream,
+                {
+                    "Authorization": f"Bearer {token}",
+                    "Content-Type": "application/octet-stream",
+                    "Content-Length": str(file.stat().st_size),
+                },
+            )
+        response = client.getresponse()
+        if response.status != 200:
+            raise OSError(f"Storage upload failed with status {response.status}")
+        info = json.loads(response.read())
+        if info["name"] != name or int(info["size"]) != file.stat().st_size:
+            raise ValueError("Unexpected upload receipt")
 
 
 def publish(source, bucket, send=upload):
