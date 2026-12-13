@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 import re
 import subprocess
 from datetime import UTC, datetime
@@ -14,7 +15,14 @@ from scripts.recovery import snapshot
 
 def download(uri, target):
     subprocess.run(
-        ["gcloud", "storage", "cp", "--quiet", uri, str(target)],
+        [
+            "gcloud.cmd" if os.name == "nt" else "gcloud",
+            "storage",
+            "cp",
+            "--quiet",
+            uri,
+            str(target),
+        ],
         check=True,
         timeout=600,
     )

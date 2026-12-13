@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 import re
 import subprocess
 from contextlib import closing
@@ -22,7 +23,7 @@ def upload(file, uri):
         raise ValueError("Invalid storage destination")
     bucket, name = match.groups()
     token = subprocess.run(
-        ["gcloud", "auth", "print-access-token", "--quiet"],
+        ["gcloud.cmd" if os.name == "nt" else "gcloud", "auth", "print-access-token", "--quiet"],
         check=True,
         capture_output=True,
         text=True,

@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 import re
 import subprocess
 from datetime import UTC, datetime
@@ -9,7 +10,11 @@ from datetime import UTC, datetime
 
 def storage(*args):
     return subprocess.run(
-        ["gcloud", "storage", *args], check=True, capture_output=True, text=True, timeout=90
+        ["gcloud.cmd" if os.name == "nt" else "gcloud", "storage", *args],
+        check=True,
+        capture_output=True,
+        text=True,
+        timeout=90,
     ).stdout
 
 
