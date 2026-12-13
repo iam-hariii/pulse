@@ -17,16 +17,27 @@ See the [offline review and draft release notes](offline-review.md).
 | Recovery | The local restore drill compared logical contents across 37,960 events. [Recovery procedure](runbooks/reliability.md) |
 | Infrastructure and rollout | [Verified CI run on d676dd6](https://github.com/iam-hariii/pulse/actions/runs/48963151681) tested mock plans, protected rollout and rollback. The production job was skipped. |
 
+## Mumbai rehearsal
+
+The [staging report](mumbai-staging.md) records the scope and limitations of
+the 12 December rehearsal. [CI on the tested commit](https://github.com/iam-hariii/pulse/actions/runs/49001973363)
+passed with no high or critical findings in the scanned image. The cloud
+run used a locally built image from that revision.
+
+- [x] Verify authenticated reads and writes, access denial, revocation and recovery after a failed candidate.
+- [x] Check managed message replay and cleanup, VM metrics and confirmed email delivery.
+- [x] Restore a fresh off-host snapshot with review history and verify its receipt and integrity.
+
 ## Remaining gates
 
 - [ ] Require a passing [image scan](security-review.md) on the exact release build. Review the package inventory and any new advisories before tagging.
 - [ ] Review [cloud options](cloud-options.md), a real Terraform plan, permissions, region, costs and state storage.
   Obtain approval before provisioning anything billable.
-- [ ] Rehearse the protected release in staging. Check TLS or tunnel access,
+- [ ] Rehearse the deployment workflow with TLS or tunnel access,
   authorization, account revocation and rollback with a real deployment identity.
 - [ ] Run sustained managed messaging and mixed API load. Record backlog,
-  redelivery, latency and cost. Confirm monitoring and alert delivery.
-- [ ] Enable and verify the [protected backup timer](runbooks/reliability.md#optional-off-host-backup-timer) and time an independent restore.
+  redelivery, latency and cost. Exercise a backlog alert under load.
+- [ ] Enable and verify the [protected backup timer](runbooks/reliability.md#optional-off-host-backup-timer) and restore a scheduled snapshot.
   Compare actual downtime and lost writes against the [proposed objectives](runbooks/reliability.md).
 - [x] Scope release decisions to rules with human approval. Gemini remains experimental.
 - [x] Apply [MIT](../LICENSE) to original code and exclude historical data and media from release builds. See [scope](../NOTICE).
