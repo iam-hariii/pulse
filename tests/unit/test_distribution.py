@@ -29,3 +29,12 @@ def test_container_distribution_boundary():
     assert "fixtures/" not in docker and "docs/media" not in docker
     assert "scripts.synthetic_demo" in docker and "LICENSE NOTICE" in docker
     assert "MIT License" in Path("LICENSE").read_text()
+
+
+def test_runtime_version_matches_package():
+    import tomllib
+
+    import pulse
+
+    metadata = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf8"))
+    assert pulse.__version__ == metadata["project"]["version"]
