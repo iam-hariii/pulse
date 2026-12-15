@@ -22,7 +22,8 @@ jobs:
       - run: python -m pip check
       - run: python -m zipfile -e fixtures/sample.zip .
       - run: python -m scripts.build
-      - run: python -m pytest -q
+      - name: Run V1 regression suite
+        run: python -m pytest -q --ignore=tests/saas
       - run: node tests/review.cjs
       - run: python -m scripts.check_http
       - run: python -m scripts.recovery drill data/generated/payments.sqlite

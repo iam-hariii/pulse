@@ -54,6 +54,15 @@ ai = [
     "httpx>=0.27,<1"
 ]
 
+saas = [
+    "fastapi>=0.115,<1",
+    "uvicorn[standard]>=0.34,<1",
+    "sqlalchemy>=2.0.36,<2.1",
+    "alembic>=1.14,<2",
+    "psycopg[binary]>=3.2,<4",
+    "httpx>=0.27,<1"
+]
+
 [tool.setuptools.packages.find]
 where = ["src"]
 
